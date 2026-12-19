@@ -1,0 +1,83 @@
+# Settings to manage and configure a Firebase App Hosting backend.
+# https://firebase.google.com/docs/app-hosting/configure
+
+runConfig:
+  # Auto-scaling configuration
+  minInstances: 0  # Scale to zero when not in use
+  maxInstances: 10 # Scale up to 10 instances under load
+  cpu: 2           # 2 vCPUs per instance
+  memoryMiB: 2048  # 2GB RAM per instance
+  concurrency: 100 # Handle 100 concurrent requests per instance
+
+env:
+  # Node.js Environment
+  - variable: NODE_ENV
+    value: production
+  
+  # Firebase Project
+  - variable: GCLOUD_PROJECT
+    value: careerlens-1
+  
+  # Google AI / Gemini API (Secrets)
+  - variable: GOOGLE_GENAI_API_KEY
+    secret: GOOGLE_GENAI_API_KEY
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+  - variable: NEXT_PUBLIC_GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+  
+  # Firebase Client Configuration
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: REDACTED_GOOGLE_API_KEY
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: careerlens-1.firebaseapp.com
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: careerlens-1
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: careerlens-1.firebasestorage.app
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "202306950137"
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: 1:202306950137:web:ed4e91e619dd4cc7dde328
+  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+    value: G-WEF48JHJF9
+  
+  # BigQuery Configuration
+  - variable: GCP_PROJECT_ID
+    value: careerlens-1
+  - variable: BIGQUERY_DATASET_ID
+    value: career_data
+  
+  # News & Search APIs (Hardcoded for production)
+  - variable: NEWS_API_KEY
+    value: REDACTED_NEWS_API_KEY
+  # - variable: GOOGLE_CUSTOM_SEARCH_API_KEY
+  #   secret: GOOGLE_CUSTOM_SEARCH_API_KEY
+  # - variable: GOOGLE_CUSTOM_SEARCH_ENGINE_ID
+  #   secret: GOOGLE_CUSTOM_SEARCH_ENGINE_ID
+  
+  # Google Maps API (Required for Library Finder)
+  - variable: NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+    value: REDACTED_GOOGLE_API_KEY
+  
+  # Reddit API (Optional - Comment out if not configured)
+  # - variable: REDDIT_CLIENT_ID
+  #   secret: REDDIT_CLIENT_ID
+  # - variable: REDDIT_CLIENT_SECRET
+  #   secret: REDDIT_CLIENT_SECRET
+  - variable: REDDIT_USER_AGENT
+    value: "CareerLens/1.0"
+  
+  # Redis Configuration (Optional - Comment out if not configured)
+  # - variable: REDIS_HOST
+  #   secret: REDIS_HOST
+  - variable: REDIS_PORT
+    value: "6379"
+  # - variable: REDIS_PASSWORD
+  #   secret: REDIS_PASSWORD
+  - variable: REDIS_TLS
+    value: "false"
+  
+  # Application URLs
+  - variable: NEXT_PUBLIC_APP_URL
+    value: https://careerlens-1.web.app
