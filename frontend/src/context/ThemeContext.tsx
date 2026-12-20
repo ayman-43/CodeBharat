@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import type { UiLang } from "../lib/i18n";
+import { setUiLanguage } from "../i18n/runtime";
 
 interface ThemeContextValue {
   dark: boolean;
@@ -22,6 +23,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.remove("dark");
     localStorage.setItem("sb_theme", "light");
   }, [dark]);
+
+  useEffect(() => {
+    setUiLanguage(lang).catch((err) => console.warn("Could not load language", lang, err));
+  }, [lang]);
 
   const setLang = (l: UiLang) => {
     setLangState(l);

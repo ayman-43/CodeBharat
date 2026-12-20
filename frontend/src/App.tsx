@@ -1,5 +1,6 @@
 import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { FloatingLanguageSwitcher } from "./components/LanguageSwitcher";
 import { useAuth } from "./context/AuthContext";
 import LandingPage from "./pages/LandingPage";
 import AuthPage from "./pages/AuthPage";
@@ -36,6 +37,8 @@ function Protected({ roles, children }: { roles: string[]; children: React.React
 
 export default function App() {
   return (
+    <>
+    <FloatingLanguageSwitcher />
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/auth" element={<AuthPage />} />
@@ -75,5 +78,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

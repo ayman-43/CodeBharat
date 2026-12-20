@@ -102,17 +102,30 @@ def ensure_schema_columns():
         ("coding_submissions", "ai_evaluation", "JSON DEFAULT '{}'"),
         ("notifications", "action_url", "VARCHAR(300) DEFAULT ''"),
     ]
-    with engine.begin() as conn:
-        for table, col, ddl in alter_stmts:
-            try:
+    for table, col, ddl in alter_stmts:
+        # One transaction per column: on PostgreSQL a failed ALTER aborts the whole
+        # transaction, which used to silently skip every patch after the first failure.
+        try:
+            with engine.begin() as conn:
                 if ACTIVE_DB_BACKEND == "sqlite_local":
                     cols = [r[1] for r in conn.execute(text(f"PRAGMA table_info({table})")).fetchall()]
                     if col not in cols:
                         conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
                 else:
-                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {ddl}"))
-            except Exception as exc:
-                logger.warning("Schema patch skip for %s.%s: %s", table, col, exc)
+                    # Don't hang a cold start if another instance holds the table lock.
+                    conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {_postgres_ddl(ddl)}"))
+        except Exception as exc:
+            logger.warning("Schema patch skip for %s.%s: %s", table, col, exc)
+
+
+def _postgres_ddl(ddl: str) -> str:
+    """Translate the SQLite-flavoured column definitions above to PostgreSQL."""
+    return (
+        ddl.replace("BOOLEAN DEFAULT 0", "BOOLEAN DEFAULT FALSE")
+        .replace("BOOLEAN DEFAULT 1", "BOOLEAN DEFAULT TRUE")
+        .replace("DATETIME", "TIMESTAMP")
+    )
 
 
 def get_db():

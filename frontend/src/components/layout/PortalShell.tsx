@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Globe, LogOut, X } from "lucide-react";
+import { Bell, LogOut, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { apiFetch } from "../../lib/api";
-import { UI_STRINGS, type UiLang } from "../../lib/i18n";
+import { UI_STRINGS } from "../../lib/i18n";
+import { LanguageSwitcher } from "../LanguageSwitcher";
 import { BrandLogo } from "./BrandLogo";
 
 interface ToolLink {
@@ -20,7 +21,7 @@ interface ToolGroup {
 
 export function PortalShell({ children, title, subtitle }: { children: React.ReactNode; title?: string; subtitle?: string }) {
   const { user, logout } = useAuth();
-  const { lang, setLang } = useTheme();
+  const { lang } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const location = useLocation();
@@ -195,19 +196,7 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Language switcher */}
-            <div className="hidden sm:flex items-center gap-1 rounded-xl border-[2.5px] border-ink bg-paper px-2 py-1 shadow-sticker-sm">
-              <Globe className="h-3.5 w-3.5 text-ink" />
-              <select
-                value={lang}
-                onChange={(e) => setLang(e.target.value as UiLang)}
-                className="bg-transparent text-xs font-bold text-ink focus:outline-none cursor-pointer"
-                aria-label="Interface language"
-              >
-                <option value="en">EN</option>
-                <option value="hi">हिन्दी</option>
-                <option value="kn">ಕನ್ನಡ</option>
-              </select>
-            </div>
+            <LanguageSwitcher />
 
             {/* Live Notification Bell */}
             <div className="relative">
