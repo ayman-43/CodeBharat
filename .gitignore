@@ -1,0 +1,17 @@
+node_modules/
+__pycache__/
+*.pyc
+.env
+backend/.env
+backend/.env.local
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+backend/skillbridge.db*
+backend/.keys/
+backend/uploads/
+*.pem
+frontend/dist/
+.pytest_cache/
+*.log
