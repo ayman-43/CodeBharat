@@ -72,6 +72,12 @@ class StudentProfile(Base):
     learning_goals = Column(Text, default="")
     onboarding_completed = Column(Boolean, default=False, nullable=False)
     github_url = Column(String(500), default="")
+    github_connected = Column(Boolean, default=False)
+    github_login = Column(String(120), default="")
+    github_avatar_url = Column(String(500), default="")
+    github_token_enc = Column(Text, default="")  # Fernet-encrypted OAuth access token (never exposed to client!)
+    github_last_sync = Column(DateTime(timezone=True), nullable=True)
+    github_sync_summary = Column(JSON, default=dict)
     linkedin_url = Column(String(500), default="")
     kaggle_url = Column(String(500), default="")
     portfolio_url = Column(String(500), default="")
@@ -186,7 +192,15 @@ class Repository(Base):
     file_count = Column(Integer, default=0)
     file_tree = Column(JSON, default=list)
     commit_count = Column(Integer, default=0)
+    default_branch = Column(String(80), default="main")
+    visibility = Column(String(24), default="public")  # public | private
+    topics = Column(JSON, default=list)
+    latest_commit_sha = Column(String(80), default="")
+    analysis_status = Column(String(32), default="analyzed")  # analyzed | cached | skipped | unavailable
+    skip_reason = Column(Text, default="")
+    knowledge_index = Column(JSON, default=dict)
     sampled_files = Column(JSON, default=dict)  # path -> truncated source snippet for viva & inspection
+    updated_remote_at = Column(String(60), default="")
     created_at = Column(DateTime(timezone=True), default=_now)
 
 
@@ -224,6 +238,13 @@ class VivaSession(Base):
     answers = Column(JSON, default=list)    # list of {question_id, answer, input_mode, technical_score, clarity_score, feedback, followup_question}
     technical_score = Column(Float, default=0.0)
     clarity_score = Column(Float, default=0.0)
+    overall_score = Column(Float, default=0.0)
+    difficulty_level = Column(Integer, default=1)  # 1=Beginner .. 4=Expert
+    total_questions = Column(Integer, default=6)
+    dimension_scores = Column(JSON, default=dict)  # 6 weighted rubric dimensions
+    previous_score = Column(Float, nullable=True)
+    improvement_pct = Column(Float, nullable=True)
+    recommendations = Column(JSON, default=dict)
     understanding_report = Column(JSON, default=dict)
     created_at = Column(DateTime(timezone=True), default=_now)
     completed_at = Column(DateTime(timezone=True), nullable=True)

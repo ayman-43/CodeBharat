@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.database import ACTIVE_DB_BACKEND, DB_FALLBACK_REASON, Base, SessionLocal, engine, ensure_schema_columns
-from app.routers import admin, analysis, assessments, auth, challenges, credentials, interviews, market, rag, recruiter, student
+from app.routers import admin, analysis, assessments, auth, challenges, credentials, github_viva, interviews, market, rag, recruiter, student
 from app.seed import seed_database
 from app.services.llm_provider import llm_provider
 
@@ -75,6 +75,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 app.include_router(auth.router)
 app.include_router(student.router)
 app.include_router(analysis.router)
+app.include_router(github_viva.router)
 app.include_router(assessments.router)
 app.include_router(rag.router)
 app.include_router(recruiter.router)

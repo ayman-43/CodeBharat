@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Globe, X } from "lucide-react";
+import { Bell, Globe, LogOut, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { apiFetch } from "../../lib/api";
@@ -71,10 +71,8 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
   const quickLinks =
     user?.role === "recruiter"
       ? [
-          { name: "Dashboard", to: "/recruiter", bg: "bg-haldi-200" },
-          { name: "Jobs & ATS", to: "/recruiter/jobs", bg: "bg-rani-200" },
-          { name: "Blind Talent", to: "/recruiter/candidates", bg: "bg-peacock-200" },
-          { name: "Live Exams", to: "/recruiter/interviews", bg: "bg-bsky-200" },
+          { name: "Jobs & ATS", to: "/recruiter", bg: "bg-haldi-200" },
+          { name: "Live Exam", to: "/recruiter/exams", bg: "bg-rani-200" },
         ]
       : user?.role === "admin"
         ? [
@@ -85,7 +83,7 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
           ]
         : [
             { name: "Profile", to: "/student/profile", bg: "bg-rani-200" },
-            { name: "Skill Graph", to: "/student/skill-graph", bg: "bg-haldi-200" },
+            { name: "Project & Viva", to: "/student/projects", bg: "bg-haldi-200" },
             { name: "Roadmap", to: "/student/roadmap", bg: "bg-peacock-200" },
             { name: "Jobs & ATS", to: "/student/opportunities", bg: "bg-bsky-200" },
           ];
@@ -95,27 +93,11 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
     user?.role === "recruiter"
       ? [
           {
-            id: "rec-core",
-            title: "Hiring Pipeline",
+            id: "rec-only",
+            title: "Recruiter Tools",
             tools: [
-              { name: "Recruiter Dashboard", to: "/recruiter" },
-              { name: "Jobs & ATS Parser", to: "/recruiter/jobs" },
-            ],
-          },
-          {
-            id: "rec-talent",
-            title: "Blind Discovery",
-            tools: [
-              { name: "Blind Talent Discovery", to: "/recruiter/candidates" },
-              { name: "Compare Candidates", to: "/recruiter/compare" },
-            ],
-          },
-          {
-            id: "rec-eval",
-            title: "Exams & Evaluation",
-            tools: [
-              { name: "Blind Exams & Live Interviews", to: "/recruiter/interviews" },
-              { name: "Proof-of-Work Reviews", to: "/recruiter/challenges" },
+              { name: "Jobs & ATS", to: "/recruiter" },
+              { name: "Live Exam", to: "/recruiter/exams" },
             ],
           },
         ]
@@ -139,8 +121,7 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
               tools: [
                 { name: t.dashboard, to: "/student" },
                 { name: "My Profile & Resume", to: "/student/profile" },
-                { name: t.projects, to: "/student/projects" },
-                { name: t.viva, to: "/student/viva" },
+                { name: "AI Project & Viva", to: "/student/projects" },
                 { name: t.assessments, to: "/student/assessments" },
               ],
             },
@@ -150,7 +131,6 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
               tools: [
                 { name: t.skillGraph, to: "/student/skill-graph" },
                 { name: t.roadmap, to: "/student/roadmap" },
-                { name: t.twin, to: "/student/digital-twin" },
                 { name: t.rag, to: "/student/rag" },
               ],
             },
@@ -160,7 +140,6 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
               tools: [
                 { name: t.opportunities, to: "/student/opportunities" },
                 { name: t.radar, to: "/student/radar" },
-                { name: t.challenges, to: "/student/challenges" },
                 { name: t.interviews, to: "/student/interviews" },
               ],
             },
@@ -292,10 +271,20 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
             <Link
               to={user?.role === "student" ? "/student/profile" : homePath}
               aria-label="Your profile"
-              className="grid h-10 w-10 place-items-center rounded-full border-[2.5px] border-ink bg-rani font-display text-sm font-black text-ink shadow-sticker-sm hover:bg-haldi transition"
+              className="grid h-10 w-10 place-items-center rounded-full border-[2.5px] border-ink bg-rani font-display text-sm font-black text-ink shadow-sticker-sm hover:bg-haldi transition shrink-0"
             >
               {initial}
             </Link>
+
+            {/* Always-visible Log Out button for Student, Recruiter & Admin */}
+            <button
+              onClick={handleLogout}
+              title={t.signOut}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border-[2.5px] border-ink bg-paper px-3 text-xs font-bold text-ink shadow-sticker-sm hover:bg-rani-200 transition whitespace-nowrap shrink-0"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">{t.signOut}</span>
+            </button>
           </div>
         </div>
       </header>

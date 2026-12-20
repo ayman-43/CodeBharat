@@ -61,6 +61,22 @@ class BulkExamRequest(BaseModel):
     start_immediately: bool = False
 
 
+class CustomExamRequest(BaseModel):
+    job_id: Optional[str] = None
+    title: str
+    student_ids: List[str]
+    existing_question_id: Optional[str] = None
+    question_title: str = ""
+    question_prompt: str = ""
+    difficulty: str = "medium"
+    skill_slug: str = "python"
+    test_cases: List[Dict] = []
+    duration_minutes: int = 30
+    scheduled_at: Optional[str] = None
+    blind_mode: bool = True
+    start_immediately: bool = False
+
+
 class CodeSubmitRequest(BaseModel):
     language: str = "python"
     code: str
@@ -74,6 +90,15 @@ class InterviewEventCreate(BaseModel):
     event_type: str
     severity: str = "advisory"
     payload: Dict = {}
+
+
+class TerminateExamRequest(BaseModel):
+    reason: str = "tab_switch"
+    detail: str = "Candidate switched browser tab or left the exam window."
+    time_taken_seconds: int = 0
+    tab_switch_count: int = 1
+    paste_count: int = 0
+    fullscreen_exit_count: int = 0
 
 
 class AiFollowupRequest(BaseModel):
@@ -168,6 +193,7 @@ def list_interviews(user: User = Depends(get_current_user), db: Session = Depend
             "fullscreen_exit_count": getattr(iv, "fullscreen_exit_count", 0) or 0,
             "evaluation_report": iv.evaluation_report,
             "latest_submission_score": subs[0].score if subs else None,
+            "live_room": ws_manager.room_snapshot(iv.id),
         })
     return out
 
@@ -325,6 +351,102 @@ async def schedule_bulk_blind_exam(payload: BulkExamRequest, user: User = Depend
     return {"count": len(created_ids), "interview_ids": created_ids, "started": payload.start_immediately}
 
 
+@router.post("/create-custom-exam")
+async def create_custom_exam(payload: CustomExamRequest, user: User = Depends(require_roles("recruiter", "admin")), db: Session = Depends(get_db)):
+    from app.models import Application
+    if not payload.student_ids:
+        raise HTTPException(status_code=400, detail="Select at least one applied student to add to the exam.")
+
+    # Either reuse an existing coding question or create the recruiter's custom question
+    q_id = payload.existing_question_id
+    if not q_id and payload.question_title.strip() and payload.question_prompt.strip():
+        clean_tests = [
+            {"stdin": str(tc.get("stdin", "")), "expected_stdout": str(tc.get("expected_stdout", "")).strip(), "is_hidden": bool(tc.get("is_hidden", False))}
+            for tc in (payload.test_cases or [])
+            if str(tc.get("expected_stdout", "")).strip() != ""
+        ]
+        if not clean_tests:
+            clean_tests = [{"stdin": "", "expected_stdout": "", "is_hidden": False}]
+        new_q = CodingQuestion(
+            created_by=user.id,
+            title=payload.question_title.strip(),
+            domain_slug="programming-dsa",
+            skill_slug=payload.skill_slug or "python",
+            difficulty=payload.difficulty or "medium",
+            prompt=payload.question_prompt.strip(),
+            starter_code={"python": "# Write your Python solution here\n# Read inputs using input() and print() the answer\n"},
+            test_cases=clean_tests,
+        )
+        db.add(new_q)
+        db.flush()
+        q_id = new_q.id
+    elif not q_id:
+        first_q = db.query(CodingQuestion).first()
+        q_id = first_q.id if first_q else None
+
+    sched = datetime.now(timezone.utc)
+    if payload.scheduled_at:
+        try:
+            sched = datetime.fromisoformat(payload.scheduled_at.replace("Z", "+00:00"))
+        except Exception:
+            pass
+
+    created_ids = []
+    for sid in set(payload.student_ids):
+        iv = Interview(
+            job_id=payload.job_id,
+            student_id=sid,
+            recruiter_id=user.id,
+            coding_question_id=q_id,
+            title=payload.title.strip() or "Live Coding Exam",
+            duration_minutes=max(5, min(180, payload.duration_minutes)),
+            scheduled_at=sched,
+            blind_mode=payload.blind_mode,
+            exam_type="blind_exam",
+            status="live" if payload.start_immediately else "scheduled",
+            started_at=datetime.now(timezone.utc) if payload.start_immediately else None,
+        )
+        db.add(iv)
+        db.flush()
+
+        if payload.job_id:
+            app_row = db.query(Application).filter(Application.job_id == payload.job_id, Application.student_id == sid).first()
+            if app_row:
+                app_row.stage = "exam_scheduled"
+
+        db.add(Notification(
+            user_id=sid,
+            title=(f"🔴 EXAM STARTED: {iv.title}" if payload.start_immediately else f"📅 Coding Exam Scheduled: {iv.title}"),
+            message=(
+                f"Your timed coding exam ({iv.duration_minutes} min, tab detection active) has started NOW! Click to join."
+                if payload.start_immediately
+                else f"Date & Time: {_fmt_dt(sched)} · Duration: {iv.duration_minutes} min. You'll get an instant alert when it starts."
+            ),
+            kind=("exam_started" if payload.start_immediately else "interview_scheduled"),
+            action_url=f"/interview/{iv.id}",
+        ))
+        created_ids.append(iv.id)
+
+    db.commit()
+    log_audit(db, action="interview.custom_exam_created", actor_id=user.id, actor_role=user.role, resource_type="exam", resource_id=str(q_id), details={"students": len(created_ids), "started": payload.start_immediately})
+    return {"count": len(created_ids), "interview_ids": created_ids, "question_id": q_id, "started": payload.start_immediately}
+
+
+@router.delete("/{interview_id}")
+def delete_interview(interview_id: str, user: User = Depends(require_roles("recruiter", "admin")), db: Session = Depends(get_db)):
+    iv = db.query(Interview).filter(Interview.id == interview_id).first()
+    if not iv:
+        raise HTTPException(status_code=404, detail="Exam/interview not found")
+    if user.role == "recruiter" and iv.recruiter_id and iv.recruiter_id != user.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    db.query(CodingSubmission).filter(CodingSubmission.interview_id == iv.id).delete()
+    db.query(InterviewEvent).filter(InterviewEvent.interview_id == iv.id).delete()
+    db.delete(iv)
+    db.commit()
+    log_audit(db, action="interview.deleted", actor_id=user.id, actor_role=user.role, resource_type="interview", resource_id=interview_id, severity="warning")
+    return {"deleted": True, "id": interview_id}
+
+
 @router.get("/{interview_id}")
 def get_interview(interview_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     iv = db.query(Interview).filter(Interview.id == interview_id).first()
@@ -352,6 +474,7 @@ def get_interview(interview_id: str, user: User = Depends(get_current_user), db:
         "paste_count": getattr(iv, "paste_count", 0) or 0,
         "fullscreen_exit_count": getattr(iv, "fullscreen_exit_count", 0) or 0,
         "evaluation_report": iv.evaluation_report,
+        "live_room": ws_manager.room_snapshot(iv.id),
         "sandbox_capabilities": get_sandbox_capabilities(),
         "question": {
             "id": q.id,
@@ -395,9 +518,13 @@ def accept_consent(interview_id: str, user: User = Depends(get_current_user), db
     iv = db.query(Interview).filter(Interview.id == interview_id).first()
     if not iv:
         raise HTTPException(status_code=404, detail="Interview not found")
+    if iv.status == "terminated":
+        raise HTTPException(status_code=403, detail="This exam has already been terminated and marked FAILED.")
     iv.consent_accepted = True
     iv.status = "live"
-    db.add(InterviewEvent(interview_id=iv.id, user_id=user.id, event_type="consent", severity="info", payload={"notice": "Candidate accepted recording/proctoring advisory notice."}))
+    if not iv.started_at:
+        iv.started_at = datetime.now(timezone.utc)
+    db.add(InterviewEvent(interview_id=iv.id, user_id=user.id, event_type="consent", severity="info", payload={"notice": "Candidate consented to live webcam, screen share monitoring, and strict tab-switch auto-termination."}))
     db.commit()
     return {"consent_accepted": True, "status": iv.status}
 
@@ -407,6 +534,8 @@ def submit_code(interview_id: str, payload: CodeSubmitRequest, user: User = Depe
     iv = db.query(Interview).filter(Interview.id == interview_id).first()
     if not iv:
         raise HTTPException(status_code=404, detail="Interview not found")
+    if iv.status == "terminated":
+        raise HTTPException(status_code=403, detail="Exam terminated due to tab switch / proctoring violation. Further submissions are locked (FAILED — 0/100).")
     q = db.query(CodingQuestion).filter(CodingQuestion.id == iv.coding_question_id).first() if iv.coding_question_id else None
     tests = q.test_cases if q and q.test_cases else [{"stdin": "", "expected_stdout": "", "is_hidden": False}]
     res = evaluate_against_tests(payload.language, payload.code, tests)
@@ -562,11 +691,16 @@ def submit_code(interview_id: str, payload: CodeSubmitRequest, user: User = Depe
 
 
 @router.post("/{interview_id}/event")
-def log_interview_event(interview_id: str, payload: InterviewEventCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def log_interview_event(interview_id: str, payload: InterviewEventCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     iv = db.query(Interview).filter(Interview.id == interview_id).first()
     if not iv:
         raise HTTPException(status_code=404, detail="Interview not found")
-    # Advisory logging only — NEVER auto-disqualify a candidate!
+    if payload.event_type == "paste_attempt":
+        iv.paste_count = (iv.paste_count or 0) + 1
+    elif payload.event_type == "fullscreen_exit":
+        iv.fullscreen_exit_count = (iv.fullscreen_exit_count or 0) + 1
+    elif payload.event_type in ("tab_switch", "tab_blur"):
+        iv.tab_switch_count = (iv.tab_switch_count or 0) + 1
     db.add(InterviewEvent(
         interview_id=iv.id,
         user_id=user.id,
@@ -575,7 +709,158 @@ def log_interview_event(interview_id: str, payload: InterviewEventCreate, user: 
         payload=payload.payload,
     ))
     db.commit()
-    return {"logged": True, "advisory_only": True}
+    await ws_manager.broadcast(iv.id, {
+        "type": "proctor_event",
+        "event_type": payload.event_type,
+        "severity": payload.severity,
+        "payload": payload.payload,
+        "tab_switch_count": iv.tab_switch_count or 0,
+        "paste_count": iv.paste_count or 0,
+        "fullscreen_exit_count": iv.fullscreen_exit_count or 0,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"logged": True}
+
+
+async def _perform_termination(
+    db: Session,
+    iv: Interview,
+    actor_id: str,
+    actor_role: str,
+    actor_name: str,
+    reason: str,
+    detail: str,
+    time_taken_seconds: int = 0,
+    tab_switch_count: int = 0,
+    paste_count: int = 0,
+    fullscreen_exit_count: int = 0,
+) -> Dict:
+    if iv.status == "terminated":
+        return {
+            "status": "terminated",
+            "result": "FAILED",
+            "technical_score": iv.technical_score,
+            "evaluation_report": iv.evaluation_report,
+            "already_terminated": True,
+        }
+    if iv.status in ("submitted", "completed") and actor_role == "student":
+        return {"status": iv.status, "already_finished": True}
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    time_sec = max(0, int(time_taken_seconds))
+    if getattr(iv, "started_at", None):
+        started = iv.started_at
+        if started.tzinfo is None:
+            started = started.replace(tzinfo=timezone.utc)
+        elapsed_srv = int((datetime.now(timezone.utc) - started).total_seconds())
+        if elapsed_srv > 0:
+            time_sec = max(time_sec, min(elapsed_srv, (iv.duration_minutes or 45) * 60 + 600))
+
+    is_tab_violation = ("tab" in reason) or ("blur" in reason) or ("focus" in reason)
+    iv.status = "terminated"
+    iv.technical_score = 0.0
+    iv.communication_score = 0.0
+    iv.ai_auto_score = 0.0
+    iv.time_taken_seconds = time_sec
+    iv.tab_switch_count = max(iv.tab_switch_count or 0, int(tab_switch_count), 1 if is_tab_violation else 0)
+    iv.paste_count = max(iv.paste_count or 0, int(paste_count))
+    iv.fullscreen_exit_count = max(iv.fullscreen_exit_count or 0, int(fullscreen_exit_count))
+
+    terminated_by = "Examiner" if actor_role in ("recruiter", "admin") else "Auto-Proctor"
+    summary = f"Exam TERMINATED and marked FAILED (0/100) by {terminated_by}. Reason: {detail}"
+    iv.evaluation_report = {
+        **(iv.evaluation_report or {}),
+        "terminated": True,
+        "result": "FAILED",
+        "termination_reason": reason,
+        "termination_detail": detail,
+        "terminated_at": now_iso,
+        "terminated_by": actor_name if actor_role in ("recruiter", "admin") else "Strict AI Auto-Proctor",
+        "recruiter_override": False,
+        "recommendation": "terminated_failed",
+        "summary": summary,
+    }
+    db.add(InterviewEvent(
+        interview_id=iv.id,
+        user_id=actor_id,
+        event_type="exam_terminated",
+        severity="critical",
+        payload={"reason": reason, "detail": detail, "result": "FAILED", "time_taken_seconds": time_sec},
+    ))
+
+    if iv.recruiter_id:
+        st_user = db.query(User).filter(User.id == iv.student_id).first()
+        cand_label = f"Candidate SB-{iv.student_id[:6].upper()}" if getattr(iv, "blind_mode", False) else (st_user.full_name if st_user else "Student")
+        db.add(Notification(
+            user_id=iv.recruiter_id,
+            title=f"EXAM TERMINATED (FAILED): {iv.title}",
+            message=f"{cand_label} failed — {detail}",
+            kind="exam_terminated",
+            action_url=f"/interview/{iv.id}",
+        ))
+    db.add(Notification(
+        user_id=iv.student_id,
+        title=f"Exam Terminated — FAILED: {iv.title}",
+        message=f"{detail} Final score recorded as 0/100 (FAILED). Contact your examiner if this was accidental.",
+        kind="exam_terminated",
+        action_url=f"/interview/{iv.id}",
+    ))
+    log_audit(
+        db,
+        action="interview.terminated",
+        actor_id=actor_id,
+        actor_role=actor_role,
+        resource_type="interview",
+        resource_id=iv.id,
+        severity="critical",
+        details={"reason": reason, "detail": detail, "result": "FAILED"},
+    )
+    db.commit()
+
+    await ws_manager.broadcast(iv.id, {
+        "type": "exam_terminated",
+        "interview_id": iv.id,
+        "status": "terminated",
+        "result": "FAILED",
+        "reason": reason,
+        "detail": detail,
+        "technical_score": 0.0,
+        "tab_switch_count": iv.tab_switch_count,
+        "terminated_at": now_iso,
+        "summary": summary,
+    })
+    return {
+        "status": "terminated",
+        "result": "FAILED",
+        "technical_score": 0.0,
+        "reason": reason,
+        "detail": detail,
+        "evaluation_report": iv.evaluation_report,
+    }
+
+
+@router.post("/{interview_id}/terminate")
+async def terminate_exam(interview_id: str, payload: TerminateExamRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    iv = db.query(Interview).filter(Interview.id == interview_id).first()
+    if not iv:
+        raise HTTPException(status_code=404, detail="Interview not found")
+    if user.role == "student" and iv.student_id != user.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    if user.role == "recruiter" and iv.recruiter_id and iv.recruiter_id != user.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    return await _perform_termination(
+        db=db,
+        iv=iv,
+        actor_id=user.id,
+        actor_role=user.role,
+        actor_name=user.full_name,
+        reason=payload.reason,
+        detail=payload.detail,
+        time_taken_seconds=payload.time_taken_seconds,
+        tab_switch_count=payload.tab_switch_count,
+        paste_count=payload.paste_count,
+        fullscreen_exit_count=payload.fullscreen_exit_count,
+    )
 
 
 @router.post("/{interview_id}/ai-followup")
@@ -658,25 +943,126 @@ async def interview_websocket(websocket: WebSocket, interview_id: str, token: st
         if not user:
             await websocket.close(code=4003)
             return
+        iv = db.query(Interview).filter(Interview.id == interview_id).first()
+        if not iv:
+            await websocket.close(code=4004)
+            return
+        if user.role == "student" and iv.student_id != user.id:
+            await websocket.close(code=4003)
+            return
+        if user.role == "recruiter" and iv.recruiter_id and iv.recruiter_id != user.id:
+            await websocket.close(code=4003)
+            return
         full_name, role = user.full_name, user.role
     finally:
         db.close()
 
-    await ws_manager.connect(interview_id, websocket, user_id, full_name, role)
+    conn_id = await ws_manager.connect(interview_id, websocket, user_id, full_name, role)
+    # Tell the newly joined socket its own conn_id + current participants
+    try:
+        await websocket.send_json({
+            "type": "welcome",
+            "conn_id": conn_id,
+            "user_id": user_id,
+            "role": role,
+            "participants": ws_manager.list_participants(interview_id),
+        })
+    except Exception:
+        ws_manager.disconnect(interview_id, websocket)
+        return
+
     try:
         while True:
             data = await websocket.receive_json()
             msg_type = data.get("type", "chat")
-            # Relay WebRTC signaling (offer, answer, ice), live code updates, and chat
+
+            if msg_type == "media_state":
+                updated = ws_manager.update_media_state(interview_id, websocket, data)
+                await ws_manager.broadcast(interview_id, {
+                    "type": "media_state",
+                    "conn_id": conn_id,
+                    "sender_id": user_id,
+                    "sender_name": full_name,
+                    "sender_role": role,
+                    "media_state": updated,
+                    "participants": ws_manager.list_participants(interview_id),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                })
+                continue
+
+            if msg_type == "face_status":
+                updated = ws_manager.update_media_state(interview_id, websocket, {
+                    "face_count": data.get("face_count", 0),
+                    "face_state": data.get("face_state", "ok"),
+                })
+                await ws_manager.broadcast(interview_id, {
+                    "type": "face_status",
+                    "conn_id": conn_id,
+                    "sender_role": role,
+                    "face_count": updated.get("face_count", 0),
+                    "face_state": updated.get("face_state", "ok"),
+                    "warning": str(data.get("warning", ""))[:200],
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }, exclude=websocket)
+                continue
+
+            if msg_type == "terminate_exam":
+                tdb = SessionLocal()
+                try:
+                    tiv = tdb.query(Interview).filter(Interview.id == interview_id).first()
+                    if tiv:
+                        await _perform_termination(
+                            db=tdb,
+                            iv=tiv,
+                            actor_id=user_id,
+                            actor_role=role,
+                            actor_name=full_name,
+                            reason=str(data.get("reason", "tab_switch")),
+                            detail=str(data.get("detail", "Candidate switched tab or violated proctoring policy.")),
+                            time_taken_seconds=int(data.get("time_taken_seconds", 0) or 0),
+                            tab_switch_count=int(data.get("tab_switch_count", 0) or 0),
+                            paste_count=int(data.get("paste_count", 0) or 0),
+                            fullscreen_exit_count=int(data.get("fullscreen_exit_count", 0) or 0),
+                        )
+                finally:
+                    tdb.close()
+                continue
+
+            # Relay live screen/webcam fallback frames only to examiners (never back to student)
+            if msg_type in ("screen_frame", "cam_frame"):
+                frame_data = data.get("data", "")
+                if isinstance(frame_data, str) and len(frame_data) < 400_000:
+                    await ws_manager.broadcast(interview_id, {
+                        "type": msg_type,
+                        "sender_conn_id": conn_id,
+                        "sender_role": role,
+                        "data": frame_data,
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                    }, exclude=websocket)
+                continue
+
             outbound = {
                 **data,
+                "sender_conn_id": conn_id,
                 "sender_id": user_id,
                 "sender_name": full_name,
                 "sender_role": role,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
-            exclude = websocket if msg_type in ("webrtc_offer", "webrtc_answer", "webrtc_ice", "code_update") else None
-            await ws_manager.broadcast(interview_id, outbound, exclude=exclude)
+            target_conn_id = data.get("target_conn_id")
+            if target_conn_id and msg_type in ("webrtc_offer", "webrtc_answer", "webrtc_ice", "webrtc_request_stream"):
+                await ws_manager.send_to_connection_id(interview_id, str(target_conn_id), outbound, exclude=websocket)
+            else:
+                exclude = websocket if msg_type in ("webrtc_offer", "webrtc_answer", "webrtc_ice", "webrtc_request_stream", "code_update") else None
+                await ws_manager.broadcast(interview_id, outbound, exclude=exclude)
     except WebSocketDisconnect:
         ws_manager.disconnect(interview_id, websocket)
-        await ws_manager.broadcast(interview_id, {"type": "presence", "event": "left", "user_id": user_id, "full_name": full_name, "participants": ws_manager.list_participants(interview_id)})
+        await ws_manager.broadcast(interview_id, {
+            "type": "presence",
+            "event": "left",
+            "conn_id": conn_id,
+            "user_id": user_id,
+            "full_name": full_name,
+            "role": role,
+            "participants": ws_manager.list_participants(interview_id),
+        })

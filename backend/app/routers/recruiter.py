@@ -227,6 +227,37 @@ def create_job(payload: JobCreate, user: User = Depends(require_roles("recruiter
     return {"id": job.id, "title": job.title, "status": job.status}
 
 
+@router.delete("/jobs/{job_id}")
+def delete_job(job_id: str, user: User = Depends(require_roles("recruiter", "admin")), db: Session = Depends(get_db)):
+    cp = _get_company(db, user) if user.role == "recruiter" else None
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if cp and job.company_id != cp.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    db.query(Application).filter(Application.job_id == job.id).delete()
+    db.delete(job)
+    db.commit()
+    log_audit(db, action="job.deleted", actor_id=user.id, actor_role=user.role, resource_type="job", resource_id=job_id, severity="warning")
+    return {"deleted": True, "id": job_id}
+
+
+@router.delete("/applications/{app_id}")
+def delete_application(app_id: str, user: User = Depends(require_roles("recruiter", "admin")), db: Session = Depends(get_db)):
+    app_row = db.query(Application).filter(Application.id == app_id).first()
+    if not app_row:
+        raise HTTPException(status_code=404, detail="Application not found")
+    if user.role == "recruiter":
+        cp = _get_company(db, user)
+        job = db.query(Job).filter(Job.id == app_row.job_id).first()
+        if not job or job.company_id != cp.id:
+            raise HTTPException(status_code=403, detail="Access denied")
+    db.delete(app_row)
+    db.commit()
+    log_audit(db, action="application.deleted", actor_id=user.id, actor_role=user.role, resource_type="application", resource_id=app_id, severity="warning")
+    return {"deleted": True, "id": app_id}
+
+
 @router.post("/jobs/{job_id}/parse-resumes")
 async def batch_parse_resumes(
     job_id: str,

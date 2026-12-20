@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase, ExternalLink, FileText, Globe, Loader2, RefreshCw, ShieldCheck, Upload, XCircle } from "lucide-react";
+import { Briefcase, CheckCircle2, Eye, ExternalLink, FileText, Globe, Loader2, RefreshCw, ShieldCheck, Upload, XCircle } from "lucide-react";
 import { PortalShell } from "../../components/layout/PortalShell";
+import { ResumeViewerModal } from "../../components/ResumeViewerModal";
 import { apiFetch } from "../../lib/api";
 import { cn, statusColor } from "../../lib/utils";
 
@@ -10,6 +11,7 @@ export default function OpportunitiesPage() {
   const [msg, setMsg] = useState("");
   const [errDetail, setErrDetail] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [viewingResume, setViewingResume] = useState<{ id: string; filename: string } | null>(null);
 
   const { data } = useQuery<any>({ queryKey: ["student-opps"], queryFn: () => apiFetch("/api/student/opportunities") });
   const { data: liveData } = useQuery<any>({ queryKey: ["tavily-live-jobs"], queryFn: () => apiFetch("/api/market/live-jobs") });
@@ -62,13 +64,35 @@ export default function OpportunitiesPage() {
       <div className="space-y-6">
         <div className="sb-card p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1 min-w-[240px] flex-1">
-            <h2 className="font-bold text-sm flex items-center gap-2"><FileText className="h-4 w-4" /> Resume Parser &amp; Groq LLM Verification Gate</h2>
-            <p className="text-xs text-ink/70">Uploaded files are verified to be genuine resumes matching your profile name before feeding ATS &amp; RAG.</p>
+            <h2 className="font-bold text-sm flex items-center gap-2">
+              <FileText className="h-4 w-4" /> Resume Parser &amp; Groq LLM Verification Gate
+              {(data?.resumes || []).length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-peacock-200 px-2.5 py-0.5 text-[10px] font-bold">
+                  <CheckCircle2 className="h-3 w-3" /> Resume Uploaded
+                </span>
+              )}
+            </h2>
+            <p className="text-xs text-ink/70">
+              {(data?.resumes || []).length > 0
+                ? `Active resume: ${data.resumes[0].filename} (Quality ${data.resumes[0].quality_score}/100)`
+                : "Uploaded files are verified to be genuine resumes matching your profile name before feeding ATS & RAG."}
+            </p>
           </div>
-          <label className="sb-btn-primary text-xs cursor-pointer whitespace-nowrap shrink-0">
-            <Upload className="h-4 w-4 shrink-0" /> <span>Upload Resume (PDF/DOCX/TXT)</span>
-            <input type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={(e) => uploadResume(e.target.files?.[0])} />
-          </label>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {(data?.resumes || []).length > 0 && (
+              <button
+                type="button"
+                onClick={() => setViewingResume({ id: data.resumes[0].id, filename: data.resumes[0].filename })}
+                className="sb-btn-secondary text-xs whitespace-nowrap"
+              >
+                <Eye className="h-4 w-4 shrink-0" /> View Resume
+              </button>
+            )}
+            <label className="sb-btn-primary text-xs cursor-pointer whitespace-nowrap shrink-0">
+              <Upload className="h-4 w-4 shrink-0" /> <span>{(data?.resumes || []).length > 0 ? "Replace Resume" : "Upload Resume (PDF/DOCX/TXT)"}</span>
+              <input type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={(e) => uploadResume(e.target.files?.[0])} />
+            </label>
+          </div>
         </div>
 
         {msg && <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-2.5 text-xs text-emerald-500 flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> {msg}</div>}
@@ -164,6 +188,9 @@ export default function OpportunitiesPage() {
           );
         })}
       </div>
+      {viewingResume && (
+        <ResumeViewerModal resumeId={viewingResume.id} filename={viewingResume.filename} onClose={() => setViewingResume(null)} />
+      )}
     </PortalShell>
   );
 }

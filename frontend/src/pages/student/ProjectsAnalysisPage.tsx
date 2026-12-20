@@ -1,272 +1,525 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, FileArchive, FolderGit2, Linkedin, Loader2, Mic, Sparkles, Upload } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Github,
+  KeyRound,
+  Loader2,
+  Mic,
+  MicOff,
+  PlayCircle,
+  Send,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { PortalShell } from "../../components/layout/PortalShell";
 import { apiFetch } from "../../lib/api";
 
+const DIFF_COLORS: Record<number, string> = {
+  1: "bg-peacock-100",
+  2: "bg-bsky-200",
+  3: "bg-haldi",
+  4: "bg-rani-200",
+};
+
+/**
+ * Automated GitHub AI Project Analysis & Adaptive Viva
+ * ONE primary student action: "Start AI Viva Quiz"
+ * Zero manual repo URLs, zero repo selection, zero language/quiz config controls.
+ */
 export default function ProjectsAnalysisPage() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"github" | "linkedin" | "kaggle">("github");
-  const [repoUrl, setRepoUrl] = useState("demo://skillbridge-demo/customer-churn-ml-pipeline");
-  const [liUrl, setLiUrl] = useState("https://linkedin.com/in/demo-learner");
-  const [liText, setLiText] = useState("");
-  const [kgUrl, setKgUrl] = useState("https://kaggle.com/demo-learner");
-  const [kgSummary, setKgSummary] = useState("");
+  const [params] = useSearchParams();
+
+  const [view, setView] = useState<"home" | "active" | "results">("home");
+  const [session, setSession] = useState<any>(null);
+  const [lastFeedback, setLastFeedback] = useState<any>(null);
+  const [answerText, setAnswerText] = useState("");
+  const [inputMode, setInputMode] = useState<"text" | "voice">("text");
+  const [listening, setListening] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [selectedReport, setSelectedReport] = useState<any>(null);
+  const [oauthNotice, setOauthNotice] = useState("");
+  const [showTokenSetup, setShowTokenSetup] = useState(false);
+  const [devToken, setDevToken] = useState("");
 
-  const { data: reports = [] } = useQuery<any[]>({
-    queryKey: ["student-projects"],
-    queryFn: () => apiFetch("/api/analysis/projects"),
+  const { data: gh, isLoading } = useQuery<any>({
+    queryKey: ["github-status"],
+    queryFn: () => apiFetch("/api/github/status"),
+  });
+  const { data: history = [] } = useQuery<any[]>({
+    queryKey: ["github-viva-history"],
+    queryFn: () => apiFetch("/api/github/viva/history"),
   });
 
-  const active = selectedReport || reports[0];
+  useEffect(() => {
+    const flag = params.get("github");
+    if (flag === "connected") {
+      setOauthNotice("GitHub authorized! Click Start AI Viva Quiz to automatically analyze all your repositories and begin.");
+      qc.invalidateQueries({ queryKey: ["github-status"] });
+    } else if (flag?.startsWith("error")) {
+      setError("GitHub authorization could not be completed. Please try connecting again.");
+    }
+  }, [params, qc]);
 
-  const runGitHub = async () => {
-    setBusy(true); setError("");
+  useEffect(() => {
+    if (view !== "active") return;
+    const t = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [view]);
+
+  const handleConnectGitHub = async () => {
+    setError(""); setOauthNotice(""); setBusy(true);
     try {
-      const res = await apiFetch("/api/analysis/github", { method: "POST", body: JSON.stringify({ repo_url: repoUrl }) });
-      setSelectedReport(res);
-      qc.invalidateQueries({ queryKey: ["student-projects"] });
-      qc.invalidateQueries({ queryKey: ["student-dashboard"] });
-    } catch (e: any) { setError(e.message); }
-    finally { setBusy(false); }
+      const res = await apiFetch("/api/github/oauth/start");
+      if (res.oauth_configured && res.authorize_url) {
+        window.location.href = res.authorize_url;
+      } else {
+        setOauthNotice(res.setup_instructions || "GitHub OAuth credentials not configured in backend/.env yet.");
+        setShowTokenSetup(true);
+      }
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const uploadZip = async (file?: File) => {
-    if (!file) return;
-    setBusy(true); setError("");
+  const handleTokenConnect = async () => {
+    if (!devToken.trim()) return;
+    setError(""); setOauthNotice(""); setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await apiFetch("/api/analysis/github/upload-zip", { method: "POST", body: fd });
-      setSelectedReport(res);
-      qc.invalidateQueries({ queryKey: ["student-projects"] });
-    } catch (e: any) { setError(e.message); }
-    finally { setBusy(false); }
+      await apiFetch("/api/github/connect-token", {
+        method: "POST",
+        body: JSON.stringify({ access_token: devToken.trim() }),
+      });
+      setDevToken("");
+      setShowTokenSetup(false);
+      qc.invalidateQueries({ queryKey: ["github-status"] });
+      setOauthNotice("GitHub connected & all accessible repositories synchronized automatically!");
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const runLinkedIn = async () => {
-    setBusy(true); setError("");
-    try {
-      const res = await apiFetch("/api/analysis/linkedin", { method: "POST", body: JSON.stringify({ profile_url: liUrl, public_content: liText }) });
-      setSelectedReport(res);
-      qc.invalidateQueries({ queryKey: ["student-projects"] });
-    } catch (e: any) { setError(e.message); }
-    finally { setBusy(false); }
+  const handleDisconnect = async () => {
+    await apiFetch("/api/github/disconnect", { method: "POST" });
+    qc.invalidateQueries({ queryKey: ["github-status"] });
+    setSession(null);
+    setView("home");
   };
 
-  const uploadNotebook = async (file?: File) => {
-    if (!file) return;
-    setBusy(true); setError("");
+  // THE SINGLE PRIMARY ACTION
+  const handleStartVivaQuiz = async () => {
+    setError(""); setOauthNotice(""); setLastFeedback(null); setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("profile_url", kgUrl);
-      fd.append("summary", kgSummary);
-      const res = await apiFetch("/api/analysis/kaggle/upload-notebook", { method: "POST", body: fd });
-      setSelectedReport(res);
-      qc.invalidateQueries({ queryKey: ["student-projects"] });
-    } catch (e: any) { setError(e.message); }
-    finally { setBusy(false); }
+      const res = await apiFetch("/api/github/viva/start", { method: "POST" });
+      setSession(res.session);
+      setAnswerText("");
+      setElapsed(0);
+      setView("active");
+      qc.invalidateQueries({ queryKey: ["github-status"] });
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const runKaggleText = async () => {
+  const toggleVoice = () => {
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setError("Voice input is unavailable in this browser; please type your answer.");
+      return;
+    }
+    if (listening) { setListening(false); return; }
+    const rec = new SpeechRec();
+    rec.lang = "en-IN";
+    rec.onresult = (ev: any) => {
+      const tr = ev.results[0][0].transcript;
+      setAnswerText((prev) => (prev + " " + tr).trim());
+      setInputMode("voice");
+      setListening(false);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    setListening(true);
+    rec.start();
+  };
+
+  const submitAnswer = async () => {
+    if (!session || !answerText.trim()) return;
+    const questions = session.questions || [];
+    const currentQ = questions[questions.length - 1];
+    if (!currentQ) return;
+
     setBusy(true); setError("");
     try {
-      const res = await apiFetch("/api/analysis/kaggle", { method: "POST", body: JSON.stringify({ profile_url: kgUrl, summary: kgSummary }) });
-      setSelectedReport(res);
-      qc.invalidateQueries({ queryKey: ["student-projects"] });
-    } catch (e: any) { setError(e.message); }
-    finally { setBusy(false); }
+      const res = await apiFetch(`/api/github/viva/${session.id}/answer`, {
+        method: "POST",
+        body: JSON.stringify({ question_id: currentQ.id, answer_text: answerText, input_mode: inputMode }),
+      });
+      setLastFeedback(res.last_evaluation);
+      setSession(res.session);
+      setAnswerText("");
+      setInputMode("text");
+      if (res.completed) {
+        setView("results");
+        qc.invalidateQueries({ queryKey: ["github-viva-history"] });
+        qc.invalidateQueries({ queryKey: ["student-dashboard"] });
+        qc.invalidateQueries({ queryKey: ["student-skill-graph"] });
+      }
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const currentQuestion = session?.questions?.[session.questions.length - 1];
+  const answeredCount = session?.answers?.length || 0;
+  const totalQ = session?.total_questions || 6;
+  const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
+  const ss = String(elapsed % 60).padStart(2, "0");
+
+  const dimensionChart = Object.entries(session?.dimension_scores || {}).map(([k, v]) => ({
+    dimension: k.replace(/_/g, " ").replace("understanding", "underst.").replace("technical ", "tech "),
+    score: Number(v),
+  }));
+  const progressionChart = [...history]
+    .filter((h) => h.status === "completed")
+    .reverse()
+    .map((h, i) => ({ run: `Viva #${i + 1}`, score: h.overall_score }));
 
   return (
-    <PortalShell title="AI Multi-Agent Project Analysis" subtitle="LangGraph 10-agent source inspection for GitHub, ZIP archives, Kaggle notebooks & public LinkedIn content">
+    <PortalShell
+      title="AI Project Analysis & Viva"
+      subtitle="Automatic GitHub discovery across all accessible repositories → Groq code analysis → adaptive evidence-grounded technical viva"
+    >
       <div className="space-y-6">
-        <div className="sb-card p-5 space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {[
-              { id: "github", label: "GitHub / Repo ZIP", icon: FolderGit2 },
-              { id: "kaggle", label: "Kaggle / .ipynb Notebook", icon: Sparkles },
-              { id: "linkedin", label: "LinkedIn Public Content", icon: Linkedin },
-            ].map((t) => {
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => setTab(t.id as any)}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition ${tab === t.id ? "border-indigo-500 bg-indigo-500/15 text-indigo-600 dark:text-cyan-300" : "border-slate-200 dark:border-slate-700 text-slate-500"}`}
-                >
-                  <Icon className="h-4 w-4" /> {t.label}
-                </button>
-              );
-            })}
+        {error && (
+          <div className="rounded-xl border-[2.5px] border-ink bg-rani-200 px-4 py-3 text-xs font-bold flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" /> {error}
           </div>
-
-          {tab === "github" && (
-            <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <input className="sb-input flex-1 font-mono text-xs" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://github.com/owner/repo or demo://skillbridge-demo/customer-churn-ml-pipeline" />
-                <button onClick={runGitHub} disabled={busy} className="sb-btn-primary shrink-0">
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Run 10-Agent Analysis
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <div className="flex flex-wrap gap-2">
-                  <span>Try bundled source fixtures:</span>
-                  <button onClick={() => setRepoUrl("demo://skillbridge-demo/customer-churn-ml-pipeline")} className="underline text-indigo-400">churn-ml-pipeline</button>
-                  <button onClick={() => setRepoUrl("demo://skillbridge-demo/taskflow-fastapi-react")} className="underline text-indigo-400">taskflow-fastapi-react</button>
-                </div>
-                <label className="sb-btn-secondary py-1.5 text-xs cursor-pointer">
-                  <FileArchive className="h-3.5 w-3.5" /> Upload Repo .ZIP
-                  <input type="file" accept=".zip" className="hidden" onChange={(e) => uploadZip(e.target.files?.[0])} />
-                </label>
-              </div>
-            </div>
-          )}
-
-          {tab === "kaggle" && (
-            <div className="space-y-3">
-              <input className="sb-input text-xs" value={kgUrl} onChange={(e) => setKgUrl(e.target.value)} placeholder="Kaggle profile or notebook URL" />
-              <textarea className="sb-input text-xs h-24" value={kgSummary} onChange={(e) => setKgSummary(e.target.value)} placeholder="Optional methodology notes (EDA, features, CV, metrics). Upload a real .ipynb file below for cell-level AST inspection!" />
-              <div className="flex flex-wrap gap-2.5">
-                <label className="sb-btn-primary text-xs cursor-pointer">
-                  <Upload className="h-4 w-4" /> Upload .ipynb Notebook
-                  <input type="file" accept=".ipynb,.json" className="hidden" onChange={(e) => uploadNotebook(e.target.files?.[0])} />
-                </label>
-                <button onClick={runKaggleText} disabled={busy} className="sb-btn-secondary text-xs">Analyze Summary Only</button>
-              </div>
-            </div>
-          )}
-
-          {tab === "linkedin" && (
-            <div className="space-y-3">
-              <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-                Privacy notice: SkillBridge never scrapes private LinkedIn data. Paste public posts, articles, project announcements, or certifications you choose to share.
-              </div>
-              <input className="sb-input text-xs" value={liUrl} onChange={(e) => setLiUrl(e.target.value)} placeholder="https://linkedin.com/in/your-profile" />
-              <textarea className="sb-input text-xs h-24" value={liText} onChange={(e) => setLiText(e.target.value)} placeholder="Paste public technical posts, hackathon achievements, project announcements, certifications..." />
-              <button onClick={runLinkedIn} disabled={busy || !liText.trim()} className="sb-btn-primary text-xs">Analyze Public Content</button>
-            </div>
-          )}
-
-          {error && <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 text-xs text-rose-400">{error}</div>}
-        </div>
-
-        {/* Reports list + Detail view */}
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-5">
-          <div className="sb-card p-4 space-y-2 h-fit">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Analysis History ({reports.length})</div>
-            {reports.map((r) => (
-              <button
-                key={r.id}
-                onClick={() => setSelectedReport(r)}
-                className={`w-full text-left rounded-xl p-3 border transition ${active?.id === r.id ? "border-indigo-500 bg-indigo-500/10" : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40"}`}
-              >
-                <div className="flex justify-between items-center gap-2">
-                  <span className="text-xs font-bold truncate">{r.title}</span>
-                  <span className="font-mono text-xs font-bold text-emerald-500">{r.overall_score}</span>
-                </div>
-                <div className="text-[11px] text-slate-500 mt-0.5 uppercase">{r.analysis_type} · {r.source_type}</div>
-              </button>
-            ))}
+        )}
+        {oauthNotice && (
+          <div className="rounded-xl border-[2.5px] border-ink bg-haldi-100 px-4 py-3 text-xs font-semibold">
+            {oauthNotice}
           </div>
+        )}
 
-          {active ? (
-            <div className="xl:col-span-3 space-y-5">
-              <div className="sb-card p-6 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+        {/* --- MAIN OVERVIEW PAGE (Only ONE Primary Action: Start AI Viva Quiz) --- */}
+        {view === "home" && (
+          <div className="space-y-6">
+            <div className="sb-card p-6 sm:p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="grid h-12 w-12 place-items-center rounded-2xl border-[2.5px] border-ink bg-haldi shadow-sticker-sm">
+                    <Github className="h-6 w-6 text-ink" />
+                  </div>
                   <div>
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
-                      <span>SOURCE: {active.source_type}</span>·<span>ENGINE: {active.provider_used}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-display font-bold text-base">
+                        {isLoading ? "Checking GitHub…" : gh?.connected ? `Connected as @${gh.github_login}` : "GitHub Not Connected"}
+                      </span>
+                      <span className={`rounded-full border-2 border-ink px-2.5 py-0.5 text-[10px] font-bold uppercase ${gh?.connected ? "bg-peacock-200" : "bg-stone"}`}>
+                        {gh?.connected ? "Authorized" : "Setup Required"}
+                      </span>
                     </div>
-                    <h2 className="text-xl font-bold mt-1">{active.title}</h2>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <div className="text-[11px] text-slate-500">Overall Score</div>
-                      <div className="text-3xl font-extrabold font-mono text-emerald-500">{active.overall_score}/100</div>
-                    </div>
-                    {active.analysis_type === "github" && (
-                      <Link to={`/student/viva?report=${active.id}`} className="sb-btn-primary text-xs">
-                        <Mic className="h-4 w-4" /> Start Project Viva
-                      </Link>
-                    )}
+                    <p className="text-xs text-ink/70 mt-0.5">
+                      {gh?.connected
+                        ? `Last synced: ${gh.last_sync ? new Date(gh.last_sync).toLocaleString() : "Ready for automatic sync"}`
+                        : "Authorize GitHub once — all accessible public & private repositories are discovered automatically."}
+                    </p>
                   </div>
                 </div>
 
-                {/* Breakdown Scores */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                  {Object.entries(active.scores_breakdown || {}).map(([k, v]: any) => (
-                    <div key={k} className="rounded-xl bg-slate-100 dark:bg-slate-800/70 p-3">
-                      <div className="text-[10px] uppercase tracking-wider text-slate-500 truncate">{k.replace(/_/g, " ")}</div>
-                      <div className="text-lg font-bold font-mono mt-0.5">{typeof v === "boolean" ? (v ? "YES" : "NO") : v}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {active.tech_stack?.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {active.tech_stack.map((t: string) => (
-                      <span key={t} className="rounded-full bg-indigo-500/12 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-medium text-indigo-600 dark:text-cyan-300">{t}</span>
-                    ))}
+                {gh?.connected ? (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button onClick={handleStartVivaQuiz} disabled={busy} className="sb-btn-primary px-6 py-3 text-sm whitespace-nowrap">
+                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-5 w-5" />}
+                      {busy ? "Syncing Repos & Preparing Viva…" : "Start AI Viva Quiz"}
+                    </button>
+                    <button onClick={handleDisconnect} className="text-xs font-bold underline text-ink/60 hover:text-ink">
+                      Disconnect
+                    </button>
                   </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                  <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3.5 space-y-1.5">
-                    <div className="font-bold text-emerald-500">Strengths</div>
-                    {(active.strengths || []).map((s: string, i: number) => <p key={i}>• {s}</p>)}
-                  </div>
-                  <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3.5 space-y-1.5">
-                    <div className="font-bold text-amber-500">Weaknesses / Gaps</div>
-                    {(active.weaknesses || []).map((s: string, i: number) => <p key={i}>• {s}</p>)}
-                  </div>
-                  <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/5 p-3.5 space-y-1.5">
-                    <div className="font-bold text-cyan-500">Recommended Improvements</div>
-                    {(active.improvements || []).map((s: string, i: number) => <p key={i}>• {s}</p>)}
-                  </div>
-                </div>
-
-                {/* Unverified disclosures */}
-                {active.unverified_items?.length > 0 && (
-                  <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 p-3.5 space-y-1 text-xs">
-                    <div className="flex items-center gap-1.5 font-bold text-amber-500">
-                      <AlertTriangle className="h-3.5 w-3.5" /> Explicit Verification Boundaries
-                    </div>
-                    {active.unverified_items.map((u: string, i: number) => <p key={i} className="text-slate-600 dark:text-slate-400">• {u}</p>)}
-                  </div>
+                ) : (
+                  <button onClick={handleConnectGitHub} disabled={busy} className="sb-btn-primary px-6 py-3 text-sm whitespace-nowrap">
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Github className="h-4 w-4" />}
+                    Connect GitHub
+                  </button>
                 )}
               </div>
 
-              {/* 10-Agent LangGraph Execution Trace */}
-              <div className="sb-card p-5 space-y-3">
-                <h3 className="font-bold text-sm">LangGraph Multi-Agent Execution Trace</h3>
-                <div className="space-y-2">
-                  {(active.agent_trace || []).map((step: any, i: number) => (
-                    <div key={i} className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 text-xs">
-                      <div className="flex items-start gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                        <div>
-                          <div className="font-semibold">{step.agent}</div>
-                          <div className="text-slate-500 dark:text-slate-400 mt-0.5">{step.summary}</div>
-                        </div>
+              {/* Optional Dev/Testing Token Setup (only when OAuth keys aren't set yet) */}
+              {!gh?.connected && !gh?.oauth_configured && (
+                <div className="rounded-2xl border-2 border-ink bg-stone p-4 space-y-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setShowTokenSetup((v) => !v)}
+                    className="font-bold flex items-center gap-1.5 underline"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    {showTokenSetup ? "Hide OAuth Setup / Token Option" : "GitHub OAuth App not configured yet? See setup or connect with a read-only token"}
+                  </button>
+                  {showTokenSetup && (
+                    <div className="space-y-3 pt-1">
+                      <p className="text-ink/75">
+                        For full OAuth redirect flow, register a GitHub OAuth App with callback{" "}
+                        <code className="rounded bg-haldi-200 px-1 font-mono">{gh?.oauth_redirect_uri}</code> and add{" "}
+                        <code className="font-mono font-bold">GITHUB_CLIENT_ID</code> &amp; <code className="font-mono font-bold">GITHUB_CLIENT_SECRET</code> to <code>backend/.env</code>.
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="password"
+                          className="sb-input flex-1 text-xs font-mono"
+                          placeholder="Optional: paste read-only GitHub token (ghp_...) — encrypted server-side"
+                          value={devToken}
+                          onChange={(e) => setDevToken(e.target.value)}
+                        />
+                        <button onClick={handleTokenConnect} disabled={busy || !devToken.trim()} className="sb-btn-secondary text-xs whitespace-nowrap">
+                          Authorize &amp; Sync
+                        </button>
                       </div>
-                      {step.score !== undefined && <span className="font-mono font-bold text-cyan-500 shrink-0">{step.score}</span>}
                     </div>
+                  )}
+                </div>
+              )}
+
+              {/* Automatic Portfolio Metrics */}
+              {gh?.connected && (
+                <>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="rounded-2xl border-2 border-ink bg-bsky-100 p-4">
+                      <div className="text-xs font-bold text-ink/70">Repos Discovered</div>
+                      <div className="text-2xl font-display font-black font-mono mt-1">{gh.discovered ?? 0}</div>
+                    </div>
+                    <div className="rounded-2xl border-2 border-ink bg-peacock-100 p-4">
+                      <div className="text-xs font-bold text-ink/70">Successfully Analyzed</div>
+                      <div className="text-2xl font-display font-black font-mono mt-1">{(gh.analyzed ?? 0) + (gh.cached ?? 0)}</div>
+                      <div className="text-[10px] font-bold text-ink/60">({gh.cached ?? 0} cached · {gh.skipped ?? 0} skipped)</div>
+                    </div>
+                    <div className="rounded-2xl border-2 border-ink bg-rani-100 p-4">
+                      <div className="text-xs font-bold text-ink/70">Unavailable</div>
+                      <div className="text-2xl font-display font-black font-mono mt-1">{gh.unavailable ?? 0}</div>
+                    </div>
+                    <div className="rounded-2xl border-2 border-ink bg-haldi-200 p-4">
+                      <div className="text-xs font-bold text-ink/70">Past Vivas Completed</div>
+                      <div className="text-2xl font-display font-black font-mono mt-1">{history.filter((h) => h.status === "completed").length}</div>
+                    </div>
+                  </div>
+
+                  {gh.ai_overview && (
+                    <div className="rounded-2xl border-2 border-ink bg-stone p-4 space-y-1.5">
+                      <div className="text-xs font-display font-bold flex items-center gap-1.5">
+                        <Sparkles className="h-4 w-4" /> AI-Generated Technical Overview
+                      </div>
+                      <p className="text-sm font-medium text-ink/85">{gh.ai_overview}</p>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="space-y-2">
+                      <div className="font-bold uppercase tracking-wider text-ink/65">Detected Programming Languages</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(gh.languages || []).length > 0 ? gh.languages.map((l: string) => (
+                          <span key={l} className="rounded-full border-2 border-ink bg-haldi-200 px-3 py-0.5 font-bold">{l}</span>
+                        )) : <span className="text-ink/55">Click Start AI Viva Quiz to scan your repositories.</span>}
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="font-bold uppercase tracking-wider text-ink/65">Detected Technologies &amp; Frameworks</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(gh.technologies || []).length > 0 ? gh.technologies.map((t: string) => (
+                          <span key={t} className="rounded-full border-2 border-ink bg-peacock-100 px-3 py-0.5 font-bold">{t}</span>
+                        )) : <span className="text-ink/55">Detected automatically from inspected source code.</span>}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(gh.errors || []).length > 0 && (
+                    <div className="rounded-xl border-2 border-ink bg-rani-100 p-3 text-xs space-y-1">
+                      <div className="font-bold">Access / Sync Notices (never hidden):</div>
+                      {gh.errors.map((e: string, i: number) => <div key={i} className="font-mono text-[11px]">• {e}</div>)}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Score Progression History */}
+            {progressionChart.length > 0 && (
+              <div className="sb-card p-5 space-y-3">
+                <h2 className="font-display font-bold text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4" /> Viva Score Progression History</h2>
+                <div className="h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={progressionChart}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1B1446" opacity={0.15} />
+                      <XAxis dataKey="run" tick={{ fontSize: 11, fill: "#1B1446" }} />
+                      <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#1B1446" }} />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="score" stroke="#FF3D8B" strokeWidth={3} dot={{ r: 5, fill: "#FFC21A", stroke: "#1B1446", strokeWidth: 2 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* --- DURING ADAPTIVE VIVA (One Question at a Time) --- */}
+        {view === "active" && currentQuestion && (
+          <div className="space-y-5">
+            <div className="sb-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+              <div className="flex items-center gap-3">
+                <span className="font-display text-sm">Question {answeredCount + 1} of {totalQ}</span>
+                <span className={`rounded-full border-2 border-ink px-3 py-0.5 uppercase ${DIFF_COLORS[currentQuestion.difficulty_level] || "bg-bsky-200"}`}>
+                  {currentQuestion.difficulty_label}
+                </span>
+                <span className="rounded-full border-2 border-ink bg-stone px-2.5 py-0.5 font-mono text-[10px]">
+                  {currentQuestion.repo_name} · {currentQuestion.file_path}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-lg border-2 border-ink bg-haldi-200 px-2.5 py-1 font-mono">
+                <Clock className="h-3.5 w-3.5" /> {mm}:{ss}
+              </span>
+            </div>
+
+            <div className="h-3 rounded-full border-2 border-ink bg-stone overflow-hidden">
+              <div className="h-full bg-peacock transition-all" style={{ width: `${Math.round((answeredCount / totalQ) * 100)}%` }} />
+            </div>
+
+            <div className="sb-card p-6 space-y-4">
+              <h2 className="font-display text-lg font-extrabold leading-snug">{currentQuestion.question}</h2>
+              {currentQuestion.reason_generated && (
+                <p className="text-xs font-medium text-ink/65">Why asked: {currentQuestion.reason_generated}</p>
+              )}
+              {currentQuestion.code_snippet && (
+                <pre className="rounded-xl border-2 border-ink bg-ink p-4 text-[11px] font-mono text-haldi overflow-x-auto max-h-56">
+                  {currentQuestion.code_snippet}
+                </pre>
+              )}
+
+              <textarea
+                className="sb-input h-32 text-sm"
+                value={answerText}
+                onChange={(e) => { setAnswerText(e.target.value); setInputMode("text"); }}
+                placeholder="Explain your actual code implementation, reasoning, edge cases, or trade-offs…"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onClick={toggleVoice} className="sb-btn-secondary text-xs">
+                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  {listening ? "Listening… Click to stop" : "Voice Answer"}
+                </button>
+                <button onClick={submitAnswer} disabled={busy || !answerText.trim()} className="sb-btn-primary text-xs px-6">
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  Submit Answer
+                </button>
+              </div>
+            </div>
+
+            {lastFeedback && (
+              <div className="sb-card p-5 space-y-2 text-xs bg-peacock-100">
+                <div className="flex justify-between items-center font-display font-bold">
+                  <span>Previous Answer Rubric Evaluation</span>
+                  <span className="font-mono text-base">{lastFeedback.weighted_score}/100</span>
+                </div>
+                <p className="font-medium">{lastFeedback.expected_answer_explanation}</p>
+                {lastFeedback.correct_concepts?.length > 0 && <div><b>Correct:</b> {lastFeedback.correct_concepts.join(", ")}</div>}
+                {lastFeedback.missing_concepts?.length > 0 && <div><b>Missed:</b> {lastFeedback.missing_concepts.join(", ")}</div>}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* --- AFTER VIVA RESULTS & PERSONALIZED RECOMMENDATIONS --- */}
+        {view === "results" && session && (
+          <div className="space-y-6">
+            <div className="sb-card p-6 bg-haldi-200 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-bold uppercase flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" /> AI Project Viva Complete</div>
+                <h2 className="font-display text-2xl font-black mt-1">{session.understanding_report?.verdict}</h2>
+                {session.previous_score !== null && session.previous_score !== undefined && (
+                  <p className="text-xs font-bold mt-1">
+                    Previous: {session.previous_score}/100 → Latest: {session.overall_score}/100 ({session.improvement_pct >= 0 ? "+" : ""}{session.improvement_pct}%)
+                  </p>
+                )}
+              </div>
+              <div className="text-right">
+                <div className="text-xs font-bold uppercase">Overall Score</div>
+                <div className="font-display text-5xl font-black font-mono">{session.overall_score}</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="sb-card p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm">6-Dimension Rubric Breakdown</h3>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={dimensionChart}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1B1446" opacity={0.15} />
+                      <XAxis dataKey="dimension" tick={{ fontSize: 10, fill: "#1B1446" }} interval={0} angle={-15} textAnchor="end" height={50} />
+                      <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#1B1446" }} />
+                      <Tooltip />
+                      <Bar dataKey="score" fill="#00A396" stroke="#1B1446" strokeWidth={2} radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="sb-card p-5 space-y-3 text-xs">
+                <h3 className="font-display font-bold text-sm">Personalized Improvement Plan</h3>
+                <div><b>Concepts to Study:</b> {(session.recommendations?.concepts_to_study || []).join(" · ")}</div>
+                <div><b>Repository Improvements:</b> {(session.recommendations?.repo_improvements || []).join(" · ")}</div>
+                <div><b>Practice Exercises:</b> {(session.recommendations?.practice_exercises || []).join(" · ")}</div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {(session.recommendations?.free_resources || []).map((r: any) => (
+                    <a key={r.url} href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border-2 border-ink bg-bsky-100 px-2.5 py-1 font-bold">
+                      {r.title} <ExternalLink className="h-3 w-3" />
+                    </a>
                   ))}
                 </div>
               </div>
             </div>
-          ) : (
-            <div className="xl:col-span-3 sb-card p-10 text-center text-sm text-slate-500">
-              Submit a GitHub repository, ZIP archive, Kaggle notebook, or public LinkedIn text above to launch the 10-agent LangGraph pipeline.
+
+            <div className="sb-card p-5 space-y-3">
+              <h3 className="font-display font-bold text-sm">Answer-by-Answer Evidence Review</h3>
+              {(session.answers || []).map((a: any, i: number) => (
+                <div key={i} className="rounded-xl border-2 border-ink bg-stone p-4 text-xs space-y-1.5">
+                  <div className="flex flex-wrap justify-between gap-2 font-bold">
+                    <span>Q{i + 1} ({a.difficulty_label}) · {a.repo_name}/{a.file_path}</span>
+                    <span className="font-mono">{a.weighted_score}/100</span>
+                  </div>
+                  <p className="font-semibold">{a.question}</p>
+                  <p className="text-ink/75">{a.expected_answer_explanation}</p>
+                </div>
+              ))}
             </div>
-          )}
-        </div>
+
+            <button onClick={() => setView("home")} className="sb-btn-secondary text-xs">Back to Overview</button>
+          </div>
+        )}
       </div>
     </PortalShell>
   );

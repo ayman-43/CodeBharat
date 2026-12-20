@@ -1,9 +1,13 @@
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+
+from app.config import get_settings
 
 from app.database import get_db
 from app.models import (
@@ -470,6 +474,17 @@ async def upload_student_resume(
         doc_verification=verification,
     )
     db.add(res)
+    db.flush()
+
+    # Persist actual file bytes safely under backend/uploads/resumes/ for viewing & download
+    settings = get_settings()
+    resume_dir = Path(settings.UPLOAD_DIR) / "resumes"
+    resume_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = "".join(ch for ch in filename if ch.isalnum() or ch in ("_", "-", "."))[:80] or "resume.pdf"
+    disk_path = resume_dir / f"{res.id}_{safe_name}"
+    disk_path.write_bytes(raw)
+    res.file_path = str(disk_path)
+
     db.commit()
     db.refresh(res)
 
@@ -485,8 +500,62 @@ async def upload_student_resume(
         "parsed_data": res.parsed_data,
         "is_resume_verified": True,
         "doc_verification": verification,
+        "has_file": True,
         "rag_synced": True,
     }
+
+
+@router.get("/resumes/{resume_id}")
+def get_resume_detail(resume_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    r = db.query(Resume).filter(Resume.id == resume_id).first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    if user.role == "student" and r.student_id != user.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    return {
+        "id": r.id,
+        "filename": r.filename,
+        "quality_score": r.quality_score,
+        "quality_feedback": r.quality_feedback,
+        "parsed_data": r.parsed_data,
+        "extracted_text": r.extracted_text or "",
+        "is_resume_verified": r.is_resume_verified,
+        "doc_verification": r.doc_verification or {},
+        "has_file": bool(r.file_path and Path(r.file_path).exists()),
+        "created_at": r.created_at.isoformat(),
+    }
+
+
+@router.get("/resumes/{resume_id}/file")
+def view_resume_file(resume_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    r = db.query(Resume).filter(Resume.id == resume_id).first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    if user.role == "student" and r.student_id != user.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    if not r.file_path or not Path(r.file_path).exists():
+        raise HTTPException(status_code=404, detail="Original file bytes not stored for this legacy upload; view extracted text instead.")
+    lower = r.filename.lower()
+    media = "application/pdf" if lower.endswith(".pdf") else (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" if lower.endswith(".docx") else "text/plain; charset=utf-8"
+    )
+    return FileResponse(path=r.file_path, media_type=media, filename=r.filename, headers={"Content-Disposition": f'inline; filename="{r.filename}"'})
+
+
+@router.delete("/resumes/{resume_id}")
+def delete_resume(resume_id: str, user: User = Depends(require_roles("student")), db: Session = Depends(get_db)):
+    r = db.query(Resume).filter(Resume.id == resume_id, Resume.student_id == user.id).first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    if r.file_path and Path(r.file_path).exists():
+        try:
+            Path(r.file_path).unlink()
+        except Exception:
+            pass
+    db.delete(r)
+    db.commit()
+    index_student_knowledge(db, user.id)
+    return {"deleted": True, "id": resume_id}
 
 
 @router.post("/apply")

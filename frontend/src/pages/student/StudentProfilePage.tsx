@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileText, Plus, Save, ShieldCheck, Sparkles, Upload, X, XCircle } from "lucide-react";
+import { CheckCircle2, Eye, FileText, Plus, Save, ShieldCheck, Sparkles, Trash2, Upload, X, XCircle } from "lucide-react";
 import { PortalShell } from "../../components/layout/PortalShell";
+import { ResumeViewerModal } from "../../components/ResumeViewerModal";
 import { apiFetch } from "../../lib/api";
 
 interface DeclaredSkill {
@@ -37,6 +38,15 @@ export default function StudentProfilePage() {
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadResult, setUploadResult] = useState<any>(null);
   const [uploadError, setUploadError] = useState<any>(null);
+  const [viewingResume, setViewingResume] = useState<{ id: string; filename: string } | null>(null);
+
+  const handleDeleteResume = async (id: string) => {
+    if (!window.confirm("Remove this uploaded resume from your profile, ATS & RAG?")) return;
+    await apiFetch(`/api/student/resumes/${id}`, { method: "DELETE" });
+    qc.invalidateQueries({ queryKey: ["student-profile"] });
+    qc.invalidateQueries({ queryKey: ["student-opps"] });
+    qc.invalidateQueries({ queryKey: ["student-skill-graph"] });
+  };
 
   useEffect(() => {
     if (!data?.profile) return;
@@ -240,9 +250,30 @@ export default function StudentProfilePage() {
                 Every uploaded PDF, DOCX, or TXT file is inspected by our live <b>Groq LLM classifier</b> to verify both: (1) it is genuinely a resume/CV, and (2) the <b>candidate name matches your Profile name ({data?.user?.full_name || "you"})</b> before syncing to ATS &amp; RAG.
               </p>
               <label className="sb-btn-primary w-full cursor-pointer text-xs py-3">
-                <Upload className="h-4 w-4" /> {uploadBusy ? "Verifying with Groq LLM…" : "Upload Resume (PDF / DOCX / TXT)"}
+                <Upload className="h-4 w-4" />{" "}
+                {uploadBusy
+                  ? "Verifying with Groq LLM…"
+                  : (data?.resumes || []).length > 0
+                    ? "Replace / Upload New Resume"
+                    : "Upload Resume (PDF / DOCX / TXT)"}
                 <input type="file" accept=".pdf,.docx,.txt" className="hidden" disabled={uploadBusy} onChange={(e) => handleResumeUpload(e.target.files?.[0])} />
               </label>
+
+              {(data?.resumes || []).length > 0 && !uploadResult && (
+                <div className="rounded-xl border-[2.5px] border-ink bg-peacock-100 p-3.5 text-xs space-y-2">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4" /> Resume Uploaded &amp; Active ✓
+                  </div>
+                  <div className="truncate font-semibold">{data.resumes[0].filename}</div>
+                  <button
+                    type="button"
+                    onClick={() => setViewingResume({ id: data.resumes[0].id, filename: data.resumes[0].filename })}
+                    className="sb-btn-secondary w-full py-1.5 text-xs"
+                  >
+                    <Eye className="h-3.5 w-3.5" /> View Uploaded Resume
+                  </button>
+                </div>
+              )}
 
               {uploadError && (
                 <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs space-y-1.5 text-rose-600 dark:text-rose-300">
@@ -279,18 +310,26 @@ export default function StudentProfilePage() {
                 <p className="text-xs text-slate-500">No resumes uploaded yet.</p>
               ) : (
                 (data?.resumes || []).map((r: any) => (
-                  <div key={r.id} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1">
-                    <div className="flex justify-between items-center">
+                  <div key={r.id} className="rounded-xl border-2 border-ink bg-paper p-3 text-xs space-y-2">
+                    <div className="flex justify-between items-center gap-2">
                       <span className="font-bold truncate">{r.filename}</span>
-                      <span className="font-mono text-emerald-500 font-bold">{r.quality_score}/100</span>
+                      <span className="font-mono font-black shrink-0" style={{ color: "#00A396" }}>{r.quality_score}/100</span>
                     </div>
-                    <div className="text-[10px] text-emerald-500 font-mono">
-                      LLM Verified ({r.doc_verification?.provider_used || "verified"})
+                    <div className="text-[10px] font-bold font-mono" style={{ color: "#00A396" }}>
+                      ✓ Resume Uploaded &amp; LLM Verified{r.doc_verification?.candidate_name ? ` (${r.doc_verification.candidate_name})` : ""}
                     </div>
-                    <div className="flex flex-wrap gap-1 pt-1">
+                    <div className="flex flex-wrap gap-1">
                       {(r.parsed_data?.skills || []).slice(0, 8).map((s: string) => (
-                        <span key={s} className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] text-indigo-400">{s}</span>
+                        <span key={s} className="rounded border border-ink/25 bg-bsky-100 px-1.5 py-0.5 text-[10px] font-bold">{s}</span>
                       ))}
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <button type="button" onClick={() => setViewingResume({ id: r.id, filename: r.filename })} className="sb-btn-secondary py-1 text-[11px] flex-1">
+                        <Eye className="h-3.5 w-3.5" /> View Resume
+                      </button>
+                      <button type="button" onClick={() => handleDeleteResume(r.id)} className="sb-btn-secondary py-1 px-2.5 text-[11px]" title="Delete resume">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
                 ))
@@ -310,6 +349,9 @@ export default function StudentProfilePage() {
           </div>
         </div>
       </div>
+      {viewingResume && (
+        <ResumeViewerModal resumeId={viewingResume.id} filename={viewingResume.filename} onClose={() => setViewingResume(null)} />
+      )}
     </PortalShell>
   );
 }

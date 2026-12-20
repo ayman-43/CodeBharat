@@ -11,8 +11,7 @@ const STICKER_GROUPS = [
     bg: "bg-haldi",
     tilt: -1.5,
     items: [
-      { name: "10-Agent Repo Check", does: "Real AST + code quality analysis" },
-      { name: "Project Defence Viva", does: "Text & voice technical Q&A" },
+      { name: "AI Project & Viva", does: "10-agent AST analysis + voice viva" },
       { name: "Adaptive Tests", does: "English · Hindi · Kannada" },
       { name: "Kaggle .ipynb Check", does: "Cell-level ML hygiene audit" },
     ],
@@ -25,8 +24,8 @@ const STICKER_GROUPS = [
     items: [
       { name: "Interactive Skill Graph", does: "Verified vs claimed vs target" },
       { name: "YouTube Roadmap", does: "Real tutorials + week plan" },
-      { name: "Career Digital Twin", does: "What-If role simulation" },
       { name: "Groq RAG Assistant", does: "Grounded in your resume & proof" },
+      { name: "Live Tech News", does: "AI & software updates with images" },
     ],
   },
   {
@@ -35,10 +34,9 @@ const STICKER_GROUPS = [
     bg: "bg-peacock-300",
     tilt: 1.2,
     items: [
+      { name: "Jobs & ATS", does: "Apply & screen with Groq LLM gate" },
       { name: "Tavily Live Jobs", does: "Real-time postings matched to you" },
-      { name: "LLM Resume Gate", does: "Groq verifies CV authenticity" },
-      { name: "Blind Coding Exams", does: "Schedule alerts & live start ping" },
-      { name: "Proof-of-Work Arena", does: "Solve real company problems" },
+      { name: "Live Coding Exam", does: "Custom questions, tab detection & AI grading" },
     ],
   },
   {

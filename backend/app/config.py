@@ -34,6 +34,10 @@ class Settings(BaseSettings):
 
     # External APIs (optional)
     GITHUB_TOKEN: str = ""
+    GITHUB_CLIENT_ID: str = ""
+    GITHUB_CLIENT_SECRET: str = ""
+    GITHUB_OAUTH_REDIRECT_URI: str = "http://127.0.0.1:5173/api/github/oauth/callback"
+    FRONTEND_BASE_URL: str = "http://127.0.0.1:5173"
     KAGGLE_USERNAME: str = ""
     KAGGLE_KEY: str = ""
     TAVILY_API_KEY: str = ""

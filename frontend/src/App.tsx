@@ -8,24 +8,17 @@ import OnboardingPage from "./pages/student/OnboardingPage";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import StudentProfilePage from "./pages/student/StudentProfilePage";
 import ProjectsAnalysisPage from "./pages/student/ProjectsAnalysisPage";
-import ProjectVivaPage from "./pages/student/ProjectVivaPage";
 import AssessmentsPage from "./pages/student/AssessmentsPage";
 import SkillGraphPage from "./pages/student/SkillGraphPage";
 import RoadmapPage from "./pages/student/RoadmapPage";
-import DigitalTwinPage from "./pages/student/DigitalTwinPage";
 import RagAssistantPage from "./pages/student/RagAssistantPage";
 import OpportunitiesPage from "./pages/student/OpportunitiesPage";
-import ChallengesPage from "./pages/student/ChallengesPage";
 import PassportPage from "./pages/student/PassportPage";
 import MarketRadarPage from "./pages/student/MarketRadarPage";
 import GrowthHubPage from "./pages/student/GrowthHubPage";
 import StudentInterviewsPage from "./pages/student/StudentInterviewsPage";
 import RecruiterDashboard from "./pages/recruiter/RecruiterDashboard";
-import JobsManagementPage from "./pages/recruiter/JobsManagementPage";
-import CandidateDiscoveryPage from "./pages/recruiter/CandidateDiscoveryPage";
-import CandidateComparePage from "./pages/recruiter/CandidateComparePage";
 import RecruiterInterviewsPage from "./pages/recruiter/RecruiterInterviewsPage";
-import CompanyChallengesPage from "./pages/recruiter/CompanyChallengesPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import AdminAuditPage from "./pages/admin/AdminAuditPage";
@@ -47,31 +40,27 @@ export default function App() {
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/verify/:credId" element={<PublicVerifyPage />} />
 
-      {/* Student Portal */}
+      {/* Student Portal (Digital Twin & Proof-of-Work Arena removed; Project Analysis + Viva unified) */}
       <Route path="/student/onboarding" element={<Protected roles={["student"]}><OnboardingPage /></Protected>} />
       <Route path="/student" element={<Protected roles={["student"]}><StudentDashboard /></Protected>} />
       <Route path="/student/profile" element={<Protected roles={["student"]}><StudentProfilePage /></Protected>} />
       <Route path="/student/projects" element={<Protected roles={["student"]}><ProjectsAnalysisPage /></Protected>} />
-      <Route path="/student/viva" element={<Protected roles={["student"]}><ProjectVivaPage /></Protected>} />
+      <Route path="/student/viva" element={<Navigate to="/student/projects?tab=viva" replace />} />
       <Route path="/student/assessments" element={<Protected roles={["student"]}><AssessmentsPage /></Protected>} />
       <Route path="/student/skill-graph" element={<Protected roles={["student"]}><SkillGraphPage /></Protected>} />
       <Route path="/student/roadmap" element={<Protected roles={["student"]}><RoadmapPage /></Protected>} />
-      <Route path="/student/digital-twin" element={<Protected roles={["student"]}><DigitalTwinPage /></Protected>} />
       <Route path="/student/rag" element={<Protected roles={["student"]}><RagAssistantPage /></Protected>} />
       <Route path="/student/opportunities" element={<Protected roles={["student"]}><OpportunitiesPage /></Protected>} />
-      <Route path="/student/challenges" element={<Protected roles={["student"]}><ChallengesPage /></Protected>} />
       <Route path="/student/passport" element={<Protected roles={["student"]}><PassportPage /></Protected>} />
       <Route path="/student/radar" element={<Protected roles={["student"]}><MarketRadarPage /></Protected>} />
       <Route path="/student/growth" element={<Protected roles={["student"]}><GrowthHubPage /></Protected>} />
       <Route path="/student/interviews" element={<Protected roles={["student"]}><StudentInterviewsPage /></Protected>} />
 
-      {/* Recruiter Portal */}
+      {/* Streamlined Recruiter Portal: ONLY Jobs & ATS + Live Exam */}
       <Route path="/recruiter" element={<Protected roles={["recruiter"]}><RecruiterDashboard /></Protected>} />
-      <Route path="/recruiter/jobs" element={<Protected roles={["recruiter"]}><JobsManagementPage /></Protected>} />
-      <Route path="/recruiter/candidates" element={<Protected roles={["recruiter"]}><CandidateDiscoveryPage /></Protected>} />
-      <Route path="/recruiter/compare" element={<Protected roles={["recruiter"]}><CandidateComparePage /></Protected>} />
-      <Route path="/recruiter/interviews" element={<Protected roles={["recruiter"]}><RecruiterInterviewsPage /></Protected>} />
-      <Route path="/recruiter/challenges" element={<Protected roles={["recruiter"]}><CompanyChallengesPage /></Protected>} />
+      <Route path="/recruiter/jobs" element={<Navigate to="/recruiter" replace />} />
+      <Route path="/recruiter/exams" element={<Protected roles={["recruiter"]}><RecruiterInterviewsPage /></Protected>} />
+      <Route path="/recruiter/interviews" element={<Navigate to="/recruiter/exams" replace />} />
 
       {/* Admin Portal */}
       <Route path="/admin" element={<Protected roles={["admin"]}><AdminDashboard /></Protected>} />
@@ -79,7 +68,7 @@ export default function App() {
       <Route path="/admin/audit" element={<Protected roles={["admin"]}><AdminAuditPage /></Protected>} />
       <Route path="/admin/config" element={<Protected roles={["admin"]}><AdminConfigPage /></Protected>} />
 
-      {/* Shared Live Coding Interview / Practice Sandbox */}
+      {/* Shared Live Coding Exam / Practice Sandbox */}
       <Route path="/interview/:interviewId" element={<Protected roles={["student", "recruiter", "admin"]}><LiveInterviewRoom /></Protected>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />

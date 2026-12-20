@@ -6,12 +6,14 @@ export function CodeEditorPanel({
   value,
   onChange,
   onPasteAttempt,
+  readOnly = false,
   height = "360px",
 }: {
   language: string;
   value: string;
   onChange: (val: string) => void;
   onPasteAttempt?: () => void;
+  readOnly?: boolean;
   height?: string;
 }) {
   const { dark } = useTheme();
@@ -21,7 +23,7 @@ export function CodeEditorPanel({
     <div
       className="rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700"
       onPaste={() => {
-        if (onPasteAttempt) onPasteAttempt();
+        if (!readOnly && onPasteAttempt) onPasteAttempt();
       }}
     >
       <Editor
@@ -29,8 +31,11 @@ export function CodeEditorPanel({
         language={monacoLang}
         theme={dark ? "vs-dark" : "light"}
         value={value}
-        onChange={(v) => onChange(v ?? "")}
+        onChange={(v) => {
+          if (!readOnly) onChange(v ?? "");
+        }}
         options={{
+          readOnly,
           minimap: { enabled: false },
           fontSize: 13,
           fontFamily: "JetBrains Mono, monospace",

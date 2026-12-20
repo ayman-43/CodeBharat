@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { CalendarClock, Code2, EyeOff, Video } from "lucide-react";
+import { AlertOctagon, CalendarClock, Code2, EyeOff, Video } from "lucide-react";
 import { PortalShell } from "../../components/layout/PortalShell";
 import { apiFetch } from "../../lib/api";
 
@@ -28,21 +28,36 @@ export default function StudentInterviewsPage() {
               No exams or interviews scheduled yet. Apply to jobs on <Link to="/student/opportunities" className="text-indigo-500 underline">Jobs & ATS</Link> — you&apos;ll be notified right away when recruiters schedule dates or start an exam!
             </div>
           ) : (
-            interviews.map((iv) => (
-              <div key={iv.id} className={`sb-card p-5 flex flex-wrap items-center justify-between gap-4 ${iv.status === "live" ? "border-rose-500 bg-rose-500/5" : ""}`}>
+            interviews.map((iv) => {
+              const isTerminated = iv.status === "terminated";
+              return (
+              <div
+                key={iv.id}
+                className={`sb-card p-5 flex flex-wrap items-center justify-between gap-4 ${iv.status === "live" ? "border-rose-500 bg-rose-500/5" : ""}`}
+                style={isTerminated ? { backgroundColor: "#FFE0EC" } : undefined}
+              >
                 <div className="space-y-1">
-                  <div className="font-bold text-base flex items-center gap-2">
+                  <div className="font-bold text-base flex flex-wrap items-center gap-2">
                     {iv.title}
                     {iv.status === "live" && <span className="rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-bold text-white animate-pulse">LIVE NOW</span>}
+                    {isTerminated && (
+                      <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink px-2.5 py-0.5 text-[10px] font-black text-white" style={{ backgroundColor: "#FF3D8B" }}>
+                        <AlertOctagon className="h-3 w-3" /> TERMINATED · FAILED (0/100)
+                      </span>
+                    )}
                     {iv.blind_mode && <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-500"><EyeOff className="h-3 w-3" /> Blind Fair Exam</span>}
                   </div>
                   <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5 text-indigo-400" /> {iv.scheduled_at ? new Date(iv.scheduled_at).toLocaleString() : "TBD"}</span>
                     <span>· Interviewer: {iv.recruiter_name}</span>
                     <span>· {iv.duration_minutes} min</span>
+                    <span>· Webcam + Screen + Strict Tab Lock</span>
                     <span>· Status: <b>{iv.status}</b></span>
                   </div>
-                  {iv.technical_score !== null && (
+                  {isTerminated && iv.evaluation_report?.termination_detail && (
+                    <div className="text-xs font-bold text-ink">{iv.evaluation_report.termination_detail}</div>
+                  )}
+                  {iv.technical_score !== null && !isTerminated && (
                     <div className="text-xs text-emerald-500 font-mono">
                       Evaluated — Tech: {iv.technical_score}/100 · Comm: {iv.communication_score}/100
                     </div>
@@ -52,10 +67,11 @@ export default function StudentInterviewsPage() {
                   to={`/interview/${iv.id}`}
                   className={`sb-btn-primary text-xs ${iv.status === "live" ? "from-rose-600 to-amber-600" : ""}`}
                 >
-                  <Video className="h-4 w-4" /> {iv.status === "live" ? "JOIN EXAM NOW" : "Enter Room"}
+                  <Video className="h-4 w-4" /> {isTerminated ? "View Termination Report" : iv.status === "live" ? "JOIN EXAM NOW" : "Enter Room"}
                 </Link>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
