@@ -24,13 +24,17 @@ class Settings(BaseSettings):
     DATABASE_URL: str = f"sqlite:///{(BACKEND_DIR / 'skillbridge.db').as_posix()}"
 
     # LLM Abstraction
-    LLM_PROVIDER: str = "auto"  # auto | gemini | groq | openai | deterministic
+    LLM_PROVIDER: str = "auto"  # auto | gemini | groq | bedrock | openai | deterministic
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.0-flash"
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "openai/gpt-oss-120b"
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
+    # Amazon Bedrock (OpenAI-compatible "mantle" endpoint) — used by the Experiment Lab and any other LLM feature
+    BEDROCK_API_KEY: str = ""
+    BEDROCK_BASE_URL: str = "https://bedrock-mantle.eu-north-1.api.aws/v1"
+    BEDROCK_MODEL: str = "deepseek.v3.2"
 
     # External APIs (optional)
     GITHUB_TOKEN: str = ""

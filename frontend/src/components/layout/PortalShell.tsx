@@ -85,6 +85,7 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
             { name: "Profile", to: "/student/profile", bg: "bg-rani-200" },
             { name: "Project & Viva", to: "/student/projects", bg: "bg-haldi-200" },
             { name: "Roadmap", to: "/student/roadmap", bg: "bg-peacock-200" },
+            { name: "Lab", to: "/student/lab", bg: "bg-rani-200" },
             { name: "Jobs & ATS", to: "/student/opportunities", bg: "bg-bsky-200" },
           ];
 
@@ -132,6 +133,7 @@ export function PortalShell({ children, title, subtitle }: { children: React.Rea
                 { name: t.skillGraph, to: "/student/skill-graph" },
                 { name: t.roadmap, to: "/student/roadmap" },
                 { name: t.rag, to: "/student/rag" },
+                { name: "AI Experiment Lab", to: "/student/lab" },
               ],
             },
             {

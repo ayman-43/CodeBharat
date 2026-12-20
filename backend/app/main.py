@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.database import ACTIVE_DB_BACKEND, DB_FALLBACK_REASON, Base, SessionLocal, engine, ensure_schema_columns
-from app.routers import admin, analysis, assessments, auth, challenges, credentials, github_viva, interviews, market, rag, recruiter, student
+from app.routers import admin, analysis, assessments, auth, challenges, credentials, github_viva, interviews, lab, market, rag, recruiter, student
 from app.seed import seed_database
 from app.services.llm_provider import llm_provider
 
@@ -84,3 +84,4 @@ app.include_router(challenges.router)
 app.include_router(credentials.router)
 app.include_router(market.router)
 app.include_router(admin.router)
+app.include_router(lab.router)

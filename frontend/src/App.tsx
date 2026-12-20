@@ -17,6 +17,7 @@ import PassportPage from "./pages/student/PassportPage";
 import MarketRadarPage from "./pages/student/MarketRadarPage";
 import GrowthHubPage from "./pages/student/GrowthHubPage";
 import StudentInterviewsPage from "./pages/student/StudentInterviewsPage";
+import ExperimentLabPage from "./pages/student/ExperimentLabPage";
 import RecruiterDashboard from "./pages/recruiter/RecruiterDashboard";
 import RecruiterInterviewsPage from "./pages/recruiter/RecruiterInterviewsPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -55,6 +56,7 @@ export default function App() {
       <Route path="/student/radar" element={<Protected roles={["student"]}><MarketRadarPage /></Protected>} />
       <Route path="/student/growth" element={<Protected roles={["student"]}><GrowthHubPage /></Protected>} />
       <Route path="/student/interviews" element={<Protected roles={["student"]}><StudentInterviewsPage /></Protected>} />
+      <Route path="/student/lab" element={<Protected roles={["student"]}><ExperimentLabPage /></Protected>} />
 
       {/* Streamlined Recruiter Portal: ONLY Jobs & ATS + Live Exam */}
       <Route path="/recruiter" element={<Protected roles={["recruiter"]}><RecruiterDashboard /></Protected>} />
