@@ -71,6 +71,11 @@ export const ai = new Proxy({} as Genkit, {
  * Shared helper: call Gemini via the centralized Genkit instance.
  * All services should use this instead of direct fetch() calls.
  */
+// Lite answers in ~1.5 s; the newest full model can take a minute under load
+const FALLBACK_MODEL = AI_PROVIDER === 'googleai' ? 'googleai/gemini-flash-lite-latest' : GEMINI_MODEL;
+const isOverloaded = (e: unknown) => /503|overload|high demand|unavailable|429|RESOURCE_EXHAUSTED|quota/i.test(String((e as Error)?.message ?? e));
+const isQuota = (e: unknown) => /429|quota|RESOURCE_EXHAUSTED/i.test(String((e as Error)?.message ?? e));
+
 export async function callGemini(
   prompt: string,
   options: {
@@ -82,8 +87,8 @@ export async function callGemini(
     outputSchema?: any;
   } = {}
 ): Promise<string> {
-  const result = await getAI().generate({
-    model: options.model || GEMINI_MODEL,
+  const generate = (model: string) => getAI().generate({
+    model,
     prompt,
     config: {
       temperature: options.temperature ?? 0.7,
@@ -93,6 +98,25 @@ export async function callGemini(
     },
     ...(options.outputSchema ? { output: { schema: options.outputSchema } } : {}),
   });
+
+  // Gemini is often briefly overloaded (503): retry once, then fall back to another model
+  const primary = options.model || GEMINI_MODEL;
+  let result;
+  try {
+    result = await generate(primary);
+  } catch (e) {
+    if (!isOverloaded(e)) throw e;
+    try {
+      // Out of quota: retrying the same model can't help, so go straight to the fallback
+      if (isQuota(e)) throw e;
+      await new Promise((r) => setTimeout(r, 1200));
+      result = await generate(primary);
+    } catch (e2) {
+      if (!isOverloaded(e2) || FALLBACK_MODEL === primary) throw e2;
+      console.warn(`[AI] ${primary} overloaded, using ${FALLBACK_MODEL}`);
+      result = await generate(FALLBACK_MODEL);
+    }
+  }
 
   return result.text ?? '';
 }

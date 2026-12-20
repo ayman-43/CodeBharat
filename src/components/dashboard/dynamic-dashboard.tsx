@@ -1163,9 +1163,9 @@ export function DynamicDashboard() {
         onClick={() => setShowAIChat(!showAIChat)}
         animate={{
           boxShadow: [
-            '0 0 30px rgba(0, 229, 255, 0.6)',
-            '0 0 50px rgba(165, 124, 255, 0.8)',
-            '0 0 30px rgba(0, 229, 255, 0.6)',
+            '0 0 30px rgba(0, 163, 150, 0.6)',
+            '0 0 50px rgba(255, 61, 139, 0.8)',
+            '0 0 30px rgba(0, 163, 150, 0.6)',
           ],
         }}
         transition={{ duration: 3, repeat: Infinity }}

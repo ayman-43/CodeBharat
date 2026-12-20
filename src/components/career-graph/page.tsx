@@ -170,9 +170,9 @@ export function CareerGraphPage() {
                 className="p-3 rounded-xl bg-gradient-to-br from-neon-purple to-neon-cyan shadow-lg shadow-neon-purple/50"
                 animate={{
                   boxShadow: [
-                    '0 0 20px rgba(165, 124, 255, 0.5)',
-                    '0 0 40px rgba(165, 124, 255, 0.8)',
-                    '0 0 20px rgba(165, 124, 255, 0.5)',
+                    '0 0 20px rgba(255, 61, 139, 0.5)',
+                    '0 0 40px rgba(255, 61, 139, 0.8)',
+                    '0 0 20px rgba(255, 61, 139, 0.5)',
                   ],
                 }}
                 transition={{ duration: 2, repeat: Infinity }}

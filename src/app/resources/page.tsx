@@ -247,13 +247,13 @@ export default function ResourceHubPage() {
       'NPTEL': 'bg-gradient-to-r from-[#FF6B35]/10 to-[#FF8C42]/10 text-[#FF8C42] border-[#FF6B35]/30',
       'Coursera': 'bg-gradient-to-r from-[#0056D2]/10 to-[#0073E6]/10 text-[#0073E6] border-[#0056D2]/30',
       'AWS Educate': 'bg-gradient-to-r from-[#FF9900]/10 to-[#FFBB00]/10 text-[#FFBB00] border-[#FF9900]/30',
-      'Google Cloud Skills Boost': 'bg-gradient-to-r from-[#00FFC6]/10 to-[#00E5B8]/10 text-[#00FFC6] border-[#00FFC6]/30',
-      'edX': 'bg-gradient-to-r from-[#A57CFF]/10 to-[#C4A3FF]/10 text-[#A57CFF] border-[#A57CFF]/30',
+      'Google Cloud Skills Boost': 'bg-gradient-to-r from-[#00A396]/10 to-[#008F84]/10 text-[#00A396] border-[#00A396]/30',
+      'edX': 'bg-gradient-to-r from-[#FF3D8B]/10 to-[#C4A3FF]/10 text-[#FF3D8B] border-[#FF3D8B]/30',
       'MIT OpenCourseWare': 'bg-gradient-to-r from-[#A31F34]/10 to-[#C41E3A]/10 text-[#C41E3A] border-[#A31F34]/30',
       'Harvard Online': 'bg-gradient-to-r from-[#A51C30]/10 to-[#C90016]/10 text-[#C90016] border-[#A51C30]/30',
       'Microsoft Learn': 'bg-gradient-to-r from-[#00A4EF]/10 to-[#00BCF2]/10 text-[#00BCF2] border-[#00A4EF]/30',
       'IBM SkillsBuild': 'bg-gradient-to-r from-[#0062FF]/10 to-[#0070FF]/10 text-[#0070FF] border-[#0062FF]/30',
-      'FreeCodeCamp': 'bg-gradient-to-r from-[#00FFC6]/10 to-[#00E5B8]/10 text-[#00FFC6] border-[#00FFC6]/30',
+      'FreeCodeCamp': 'bg-gradient-to-r from-[#00A396]/10 to-[#008F84]/10 text-[#00A396] border-[#00A396]/30',
       'Khan Academy': 'bg-gradient-to-r from-[#14BF96]/10 to-[#14CC9E]/10 text-[#14CC9E] border-[#14BF96]/30',
     };
     return colors[provider] || 'bg-white/10 text-white/75 border-white/[0.16]';
@@ -261,9 +261,9 @@ export default function ResourceHubPage() {
 
   const getLevelColor = (level: string) => {
     const colors: Record<string, string> = {
-      'Beginner': 'bg-gradient-to-r from-[#00FFC6]/20 to-[#00E5B8]/20 text-[#00FFC6] border-[#00FFC6]/30',
-      'Intermediate': 'bg-gradient-to-r from-[#00E5FF]/20 to-[#00CCEE]/20 text-[#00E5FF] border-[#00E5FF]/30',
-      'Advanced': 'bg-gradient-to-r from-[#FF6EC7]/20 to-[#FF85D4]/20 text-[#FF6EC7] border-[#FF6EC7]/30',
+      'Beginner': 'bg-gradient-to-r from-[#00A396]/20 to-[#008F84]/20 text-[#00A396] border-[#00A396]/30',
+      'Intermediate': 'bg-gradient-to-r from-[#00A396]/20 to-[#008F84]/20 text-[#00A396] border-[#00A396]/30',
+      'Advanced': 'bg-gradient-to-r from-[#FF3D8B]/20 to-[#E0307A]/20 text-[#FF3D8B] border-[#FF3D8B]/30',
     };
     return colors[level] || 'bg-white/10 text-white/75 border-white/[0.16]';
   };
@@ -278,8 +278,8 @@ export default function ResourceHubPage() {
           className="flex flex-col md:flex-row md:items-center md:justify-between gap-4"
         >
           <div>
-            <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-[#00E5FF] via-[#A57CFF] to-[#00FFC6] bg-clip-text text-transparent flex items-center gap-3 font-headline">
-              <BookOpen className="w-10 h-10 text-[#00E5FF]" />
+            <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-[#00A396] via-[#FF3D8B] to-[#00A396] bg-clip-text text-transparent flex items-center gap-3 font-headline">
+              <BookOpen className="w-10 h-10 text-[#00A396]" />
               Free Resource Hub
             </h1>
             <p className="text-white/65 mt-2 text-lg">
@@ -298,7 +298,7 @@ export default function ResourceHubPage() {
             <Button
               onClick={loadLiveResources}
               disabled={loadingLive}
-              className="glass-btn bg-gradient-to-r from-[#00E5FF] to-[#00FFC6] text-black font-semibold hover:shadow-[0_0_30px_rgba(0,229,255,0.6)] transition-all"
+              className="glass-btn bg-gradient-to-r from-[#00A396] to-[#00A396] text-black font-semibold hover:shadow-[0_0_30px_rgba(0, 163, 150,0.6)] transition-all"
             >
               {loadingLive ? (
                 <>
@@ -321,10 +321,10 @@ export default function ResourceHubPage() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
           >
-            <Card className="glass-card border-[#A57CFF]/30 hover:border-[#A57CFF]/60 transition-all">
+            <Card className="glass-card border-[#FF3D8B]/30 hover:border-[#FF3D8B]/60 transition-all">
               <CardHeader>
                 <CardTitle className="text-white flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-[#A57CFF]" />
+                  <Sparkles className="w-5 h-5 text-[#FF3D8B]" />
                   AI Personalized Recommendations
                 </CardTitle>
               </CardHeader>
@@ -333,8 +333,8 @@ export default function ResourceHubPage() {
                   Based on your profile and goals, we found {aiRecommendations.length} courses perfect for you!
                 </p>
                 <div className="flex items-center gap-2">
-                  <Award className="w-4 h-4 text-[#00FFC6]" />
-                  <span className="text-sm text-[#00FFC6]">
+                  <Award className="w-4 h-4 text-[#00A396]" />
+                  <span className="text-sm text-[#00A396]">
                     AI-powered recommendations using your skills and career goals
                   </span>
                 </div>
@@ -349,10 +349,10 @@ export default function ResourceHubPage() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
           >
-            <Card className="glass-card border-[#00FFC6]/30 hover:border-[#00FFC6]/60 transition-all">
+            <Card className="glass-card border-[#00A396]/30 hover:border-[#00A396]/60 transition-all">
               <CardHeader>
                 <CardTitle className="text-white flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-[#00FFC6]" />
+                  <Zap className="w-5 h-5 text-[#00A396]" />
                   Live Resources from Web
                 </CardTitle>
               </CardHeader>
@@ -361,8 +361,8 @@ export default function ResourceHubPage() {
                   Scraped {liveResources.length} fresh courses from 20+ platforms: NPTEL, AWS, GCP, edX, Coursera, MIT OCW, Harvard, Microsoft Learn, IBM, FreeCodeCamp, Khan Academy, and more!
                 </p>
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[#00FFC6]" />
-                  <span className="text-sm text-[#00FFC6]">
+                  <TrendingUp className="w-4 h-4 text-[#00A396]" />
+                  <span className="text-sm text-[#00A396]">
                     Real-time data updated just now
                   </span>
                 </div>
@@ -387,13 +387,13 @@ export default function ResourceHubPage() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                      className="pl-10 glass-card border-white/[0.16] focus:border-[#00E5FF] text-white"
+                      className="pl-10 glass-card border-white/[0.16] focus:border-[#00A396] text-white"
                     />
                   </div>
                   <Button
                     size="sm"
                     onClick={handleSearch}
-                    className="glass-btn bg-gradient-to-r from-[#00E5FF] to-[#A57CFF] text-white hover:shadow-neon-cyan"
+                    className="glass-btn bg-gradient-to-r from-[#00A396] to-[#FF3D8B] text-white hover:shadow-neon-cyan"
                   >
                     Search
                   </Button>
@@ -411,8 +411,8 @@ export default function ResourceHubPage() {
                       variant="outline"
                       onClick={() => setSelectedProvider(provider)}
                       className={`text-xs transition-all ${selectedProvider === provider
-                        ? 'bg-gradient-to-r from-[#00E5FF] to-[#A57CFF] text-white border-[#00E5FF]/50 shadow-neon-cyan'
-                        : 'glass-card border-white/[0.16] text-white/75 hover:border-[#00E5FF]/50'
+                        ? 'bg-gradient-to-r from-[#00A396] to-[#FF3D8B] text-white border-[#00A396]/50 shadow-neon-cyan'
+                        : 'glass-card border-white/[0.16] text-white/75 hover:border-[#00A396]/50'
                         }`}
                     >
                       {provider === 'all' ? 'All' : provider}
@@ -432,8 +432,8 @@ export default function ResourceHubPage() {
                       variant="outline"
                       onClick={() => setSelectedLevel(level)}
                       className={`transition-all ${selectedLevel === level
-                        ? 'bg-gradient-to-r from-[#00E5FF] to-[#A57CFF] text-white border-[#00E5FF]/50 shadow-neon-cyan'
-                        : 'glass-card border-white/[0.16] text-white/75 hover:border-[#00E5FF]/50'
+                        ? 'bg-gradient-to-r from-[#00A396] to-[#FF3D8B] text-white border-[#00A396]/50 shadow-neon-cyan'
+                        : 'glass-card border-white/[0.16] text-white/75 hover:border-[#00A396]/50'
                         }`}
                     >
                       {level === 'all' ? 'All Levels' : level}
@@ -452,7 +452,7 @@ export default function ResourceHubPage() {
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                className="w-8 h-8 border-4 border-[#00E5FF] border-t-transparent rounded-full mx-auto"
+                className="w-8 h-8 border-4 border-[#00A396] border-t-transparent rounded-full mx-auto"
               />
               <p className="text-white/65 mt-4">Loading resources...</p>
             </div>
@@ -471,7 +471,7 @@ export default function ResourceHubPage() {
                       setSelectedProvider('all');
                       setSelectedLevel('all');
                     }}
-                    className="glass-btn bg-gradient-to-r from-[#00E5FF] to-[#A57CFF] text-white"
+                    className="glass-btn bg-gradient-to-r from-[#00A396] to-[#FF3D8B] text-white"
                   >
                     Clear Filters
                   </Button>
@@ -488,20 +488,20 @@ export default function ResourceHubPage() {
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ delay: index * 0.05 }}
                 >
-                  <Card className="glass-card hover:border-[#00E5FF]/50 transition-all-300 h-full flex flex-col group">
+                  <Card className="glass-card hover:border-[#00A396]/50 transition-all-300 h-full flex flex-col group">
                     <CardHeader>
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <Badge variant="outline" className={getProviderColor(resource.provider)}>
                           {resource.provider}
                         </Badge>
                         {resource.isAIRecommended && (
-                          <Badge variant="outline" className="bg-gradient-to-r from-[#A57CFF]/10 to-[#00E5FF]/10 text-[#A57CFF] border-[#A57CFF]/30">
+                          <Badge variant="outline" className="bg-gradient-to-r from-[#FF3D8B]/10 to-[#00A396]/10 text-[#FF3D8B] border-[#FF3D8B]/30">
                             <Sparkles className="w-3 h-3 mr-1" />
                             AI Pick
                           </Badge>
                         )}
                       </div>
-                      <h3 className="text-lg font-semibold text-white leading-tight group-hover:text-[#00E5FF] transition-colors">
+                      <h3 className="text-lg font-semibold text-white leading-tight group-hover:text-[#00A396] transition-colors">
                         {resource.title}
                       </h3>
                     </CardHeader>
@@ -532,7 +532,7 @@ export default function ResourceHubPage() {
                                 <Star
                                   key={i}
                                   className={`w-4 h-4 ${i < resource.rating!
-                                    ? 'fill-[#00FFC6] text-[#00FFC6]'
+                                    ? 'fill-[#00A396] text-[#00A396]'
                                     : 'text-white/20'
                                     }`}
                                 />
@@ -548,7 +548,7 @@ export default function ResourceHubPage() {
 
                         <Button
                           asChild
-                          className="w-full glass-btn bg-gradient-to-r from-[#00E5FF] to-[#A57CFF] text-white hover:shadow-neon-cyan"
+                          className="w-full glass-btn bg-gradient-to-r from-[#00A396] to-[#FF3D8B] text-white hover:shadow-neon-cyan"
                         >
                           <a href={resource.url} target="_blank" rel="noopener noreferrer">
                             <ExternalLink className="w-4 h-4 mr-2" />

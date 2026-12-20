@@ -115,7 +115,7 @@ export function NavMobile({ handleLogout, isLoggingOut, user }: NavProps) {
                 )}
                 <div className={cn(
                   "relative z-10",
-                  pathname === item.href && "drop-shadow-[0_0_6px_rgba(0,229,255,0.6)]"
+                  pathname === item.href && "drop-shadow-[0_0_6px_rgba(0, 163, 150,0.6)]"
                 )}>
                   {item.icon}
                 </div>
@@ -140,7 +140,7 @@ export function NavMobile({ handleLogout, isLoggingOut, user }: NavProps) {
                 animate={{ rotate: isToolsOpen ? 180 : 0 }}
                 className={cn(
                   "relative z-10",
-                  (isToolsOpen || toolNavItems.some(i => i.href === pathname)) && "drop-shadow-[0_0_6px_rgba(165,124,255,0.6)]"
+                  (isToolsOpen || toolNavItems.some(i => i.href === pathname)) && "drop-shadow-[0_0_6px_rgba(255, 61, 139,0.6)]"
                 )}
               >
                 <ChevronUp />

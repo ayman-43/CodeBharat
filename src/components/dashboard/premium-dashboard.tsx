@@ -128,7 +128,7 @@ export function PremiumDashboard() {
         return (
             <div className="flex items-center justify-center min-h-screen mesh-wave-bg">
                 <div className="text-center">
-                    <Loader2 className="w-12 h-12 animate-spin text-[#00E5FF] mx-auto mb-4" />
+                    <Loader2 className="w-12 h-12 animate-spin text-[#00A396] mx-auto mb-4" />
                     <p className="text-white/75">Loading your career dashboard...</p>
                 </div>
             </div>
@@ -139,14 +139,14 @@ export function PremiumDashboard() {
         return (
             <div className="flex items-center justify-center min-h-screen mesh-wave-bg">
                 <Card className="glass-card p-8 text-center max-w-md">
-                    <Brain className="w-16 h-16 text-[#00E5FF] mx-auto mb-4" />
+                    <Brain className="w-16 h-16 text-[#00A396] mx-auto mb-4" />
                     <h2 className="text-2xl font-bold mb-2 text-white">
                         Welcome to CareerLens!
                     </h2>
                     <p className="text-white/65 mb-6">
                         Complete your profile to unlock your personalized career dashboard
                     </p>
-                    <Button asChild className="glass-btn bg-gradient-to-r from-[#00E5FF] to-[#A57CFF]">
+                    <Button asChild className="glass-btn bg-gradient-to-r from-[#00A396] to-[#FF3D8B]">
                         <Link href="/profile/edit">
                             Complete Profile
                         </Link>
@@ -182,11 +182,11 @@ export function PremiumDashboard() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5 }}
                 >
-                    <Card className="glass-card rounded-[40px] p-8 border-[#00E5FF]/20 hover:border-[#00E5FF]/40 transition-all duration-300">
+                    <Card className="glass-card rounded-[40px] p-8 border-[#00A396]/20 hover:border-[#00A396]/40 transition-all duration-300">
                         <div className="flex items-center justify-between">
                             <div className="flex-1">
                                 <motion.h1
-                                    className="text-4xl md:text-5xl font-bold mb-2 bg-gradient-to-r from-[#00E5FF] via-[#A57CFF] to-[#00FFC6] bg-clip-text text-transparent"
+                                    className="text-4xl md:text-5xl font-bold mb-2 bg-gradient-to-r from-[#00A396] via-[#FF3D8B] to-[#00A396] bg-clip-text text-transparent"
                                     initial={{ opacity: 0, x: -20 }}
                                     animate={{ opacity: 1, x: 0 }}
                                     transition={{ delay: 0.2 }}
@@ -199,7 +199,7 @@ export function PremiumDashboard() {
                                     animate={{ opacity: 1 }}
                                     transition={{ delay: 0.4 }}
                                 >
-                                    <Sparkles className="w-5 h-5 text-[#00E5FF]" />
+                                    <Sparkles className="w-5 h-5 text-[#00A396]" />
                                     Your CareerLens Copilot is analyzing today's insights...
                                 </motion.p>
                             </div>
@@ -210,9 +210,9 @@ export function PremiumDashboard() {
                                 animate={{ scale: 1 }}
                                 transition={{ type: "spring", delay: 0.3 }}
                             >
-                                <Avatar className="w-24 h-24 border-4 border-[#00E5FF] shadow-[0_0_30px_rgba(0,229,255,0.5)]">
+                                <Avatar className="w-24 h-24 border-4 border-[#00A396] shadow-[0_0_30px_rgba(0, 163, 150,0.5)]">
                                     <AvatarImage src={user?.photoURL || undefined} />
-                                    <AvatarFallback className="bg-gradient-to-br from-[#00E5FF] to-[#A57CFF] text-white text-2xl font-bold">
+                                    <AvatarFallback className="bg-gradient-to-br from-[#00A396] to-[#FF3D8B] text-white text-2xl font-bold">
                                         {profile?.name?.split(' ').map(n => n[0]).join('') || 'U'}
                                     </AvatarFallback>
                                 </Avatar>
@@ -234,14 +234,14 @@ export function PremiumDashboard() {
                                 transition={{ delay: 0.2 }}
                                 whileHover={{ y: -6, transition: { duration: 0.2 } }}
                             >
-                                <Card className="glass-card rounded-[30px] p-6 border-[#00E5FF]/20 hover:border-[#00E5FF]/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,229,255,0.2)]">
+                                <Card className="glass-card rounded-[30px] p-6 border-[#00A396]/20 hover:border-[#00A396]/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0, 163, 150,0.2)]">
                                     <div className="flex items-start justify-between mb-4">
                                         <div>
                                             <p className="text-sm text-white/50 mb-1">Total</p>
                                             <p className="text-3xl font-bold text-white">{profile.analytics.totalProjects}</p>
                                         </div>
-                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#00E5FF]/20 to-[#00E5FF]/5 flex items-center justify-center">
-                                            <Briefcase className="w-6 h-6 text-[#00E5FF]" />
+                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#00A396]/20 to-[#00A396]/5 flex items-center justify-center">
+                                            <Briefcase className="w-6 h-6 text-[#00A396]" />
                                         </div>
                                     </div>
                                     <p className="text-sm text-white/65">Projects</p>
@@ -255,14 +255,14 @@ export function PremiumDashboard() {
                                 transition={{ delay: 0.3 }}
                                 whileHover={{ y: -6, transition: { duration: 0.2 } }}
                             >
-                                <Card className="glass-card rounded-[30px] p-6 border-[#A57CFF]/20 hover:border-[#A57CFF]/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(165,124,255,0.2)]">
+                                <Card className="glass-card rounded-[30px] p-6 border-[#FF3D8B]/20 hover:border-[#FF3D8B]/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(255, 61, 139,0.2)]">
                                     <div className="flex items-start justify-between mb-4">
                                         <div>
                                             <p className="text-sm text-white/50 mb-1">Total</p>
                                             <p className="text-3xl font-bold text-white">{profile.analytics.totalSkills}</p>
                                         </div>
-                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#A57CFF]/20 to-[#A57CFF]/5 flex items-center justify-center">
-                                            <Code className="w-6 h-6 text-[#A57CFF]" />
+                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF3D8B]/20 to-[#FF3D8B]/5 flex items-center justify-center">
+                                            <Code className="w-6 h-6 text-[#FF3D8B]" />
                                         </div>
                                     </div>
                                     <p className="text-sm text-white/65">Skills</p>
@@ -276,14 +276,14 @@ export function PremiumDashboard() {
                                 transition={{ delay: 0.4 }}
                                 whileHover={{ y: -6, transition: { duration: 0.2 } }}
                             >
-                                <Card className="glass-card rounded-[30px] p-6 border-[#00FFC6]/20 hover:border-[#00FFC6]/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,255,198,0.2)]">
+                                <Card className="glass-card rounded-[30px] p-6 border-[#00A396]/20 hover:border-[#00A396]/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0, 163, 150,0.2)]">
                                     <div className="flex items-start justify-between mb-4">
                                         <div>
                                             <p className="text-sm text-white/50 mb-1">Current</p>
                                             <p className="text-3xl font-bold text-white">{profile.streak}d</p>
                                         </div>
-                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#00FFC6]/20 to-[#00FFC6]/5 flex items-center justify-center">
-                                            <Flame className="w-6 h-6 text-[#00FFC6]" />
+                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#00A396]/20 to-[#00A396]/5 flex items-center justify-center">
+                                            <Flame className="w-6 h-6 text-[#00A396]" />
                                         </div>
                                     </div>
                                     <p className="text-sm text-white/65">Day Streak</p>
@@ -297,9 +297,9 @@ export function PremiumDashboard() {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5 }}
                         >
-                            <Card className="glass-card rounded-[40px] p-8 border-[#A57CFF]/20">
+                            <Card className="glass-card rounded-[40px] p-8 border-[#FF3D8B]/20">
                                 <h3 className="text-xl font-bold mb-6 text-white flex items-center gap-2">
-                                    <Activity className="w-6 h-6 text-[#A57CFF]" />
+                                    <Activity className="w-6 h-6 text-[#FF3D8B]" />
                                     Progress
                                 </h3>
 
@@ -330,16 +330,16 @@ export function PremiumDashboard() {
                                             />
                                             <defs>
                                                 <linearGradient id="levelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                                                    <stop offset="0%" stopColor="#A57CFF" />
-                                                    <stop offset="50%" stopColor="#FF6EC7" />
-                                                    <stop offset="100%" stopColor="#00E5FF" />
+                                                    <stop offset="0%" stopColor="#FF3D8B" />
+                                                    <stop offset="50%" stopColor="#FF3D8B" />
+                                                    <stop offset="100%" stopColor="#00A396" />
                                                 </linearGradient>
                                             </defs>
                                         </svg>
 
                                         <div className="absolute inset-0 flex flex-col items-center justify-center">
                                             <motion.div
-                                                className="text-6xl font-bold bg-gradient-to-r from-[#A57CFF] to-[#FF6EC7] bg-clip-text text-transparent"
+                                                className="text-6xl font-bold bg-gradient-to-r from-[#FF3D8B] to-[#FF3D8B] bg-clip-text text-transparent"
                                                 animate={{ scale: [1, 1.05, 1] }}
                                                 transition={{ duration: 2, repeat: Infinity }}
                                             >
@@ -365,13 +365,13 @@ export function PremiumDashboard() {
                                         <div className="space-y-3">
                                             <div className="flex justify-between text-sm">
                                                 <span className="text-white/65">Experience Points</span>
-                                                <span className="font-mono text-[#FF6EC7] font-semibold">
+                                                <span className="font-mono text-[#FF3D8B] font-semibold">
                                                     {profile.currentXP} / {profile.nextLevelXP} XP
                                                 </span>
                                             </div>
                                             <div className="relative h-5 rounded-full overflow-hidden bg-white/5 backdrop-blur-sm">
                                                 <motion.div
-                                                    className="absolute inset-0 bg-gradient-to-r from-[#A57CFF] via-[#FF6EC7] to-[#00E5FF] rounded-full"
+                                                    className="absolute inset-0 bg-gradient-to-r from-[#FF3D8B] via-[#FF3D8B] to-[#00A396] rounded-full"
                                                     initial={{ width: 0 }}
                                                     animate={{ width: `${xpPercentage}%` }}
                                                     transition={{ duration: 2, ease: 'easeOut' }}
@@ -394,16 +394,16 @@ export function PremiumDashboard() {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.6 }}
                         >
-                            <Card className="glass-card rounded-[40px] p-8 border-[#00E5FF]/20">
+                            <Card className="glass-card rounded-[40px] p-8 border-[#00A396]/20">
                                 <h3 className="text-xl font-bold mb-6 text-white flex items-center gap-2">
-                                    <Rocket className="w-6 h-6 text-[#00E5FF]" />
+                                    <Rocket className="w-6 h-6 text-[#00A396]" />
                                     Career Path Timeline
                                 </h3>
 
                                 <div className="relative">
                                     {/* Timeline Line */}
-                                    <div className="absolute top-8 left-0 right-0 h-1 bg-gradient-to-r from-[#00E5FF] via-[#A57CFF] to-[#FF6EC7] opacity-20 rounded-full" />
-                                    <div className="absolute top-8 left-0 h-1 bg-gradient-to-r from-[#00E5FF] via-[#A57CFF] to-[#FF6EC7] rounded-full"
+                                    <div className="absolute top-8 left-0 right-0 h-1 bg-gradient-to-r from-[#00A396] via-[#FF3D8B] to-[#FF3D8B] opacity-20 rounded-full" />
+                                    <div className="absolute top-8 left-0 h-1 bg-gradient-to-r from-[#00A396] via-[#FF3D8B] to-[#FF3D8B] rounded-full"
                                         style={{ width: `${(profile.level / 6) * 100}%` }}
                                     />
 
@@ -419,18 +419,18 @@ export function PremiumDashboard() {
                                             >
                                                 <motion.div
                                                     className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl mb-2 shadow-lg relative z-10 ${node.status === 'completed'
-                                                        ? 'bg-gradient-to-br from-[#00FFC6] to-[#00E5B8]'
+                                                        ? 'bg-gradient-to-br from-[#00A396] to-[#008F84]'
                                                         : node.status === 'current'
-                                                            ? 'bg-gradient-to-br from-[#00E5FF] to-[#A57CFF]'
+                                                            ? 'bg-gradient-to-br from-[#00A396] to-[#FF3D8B]'
                                                             : 'bg-white/10'
                                                         }`}
                                                     animate={
                                                         node.status === 'current'
                                                             ? {
                                                                 boxShadow: [
-                                                                    '0 0 20px rgba(0,229,255,0.5)',
-                                                                    '0 0 40px rgba(165,124,255,0.8)',
-                                                                    '0 0 20px rgba(0,229,255,0.5)',
+                                                                    '0 0 20px rgba(0, 163, 150,0.5)',
+                                                                    '0 0 40px rgba(255, 61, 139,0.8)',
+                                                                    '0 0 20px rgba(0, 163, 150,0.5)',
                                                                 ],
                                                             }
                                                             : {}
@@ -465,15 +465,15 @@ export function PremiumDashboard() {
                                 transition={{ delay: 0.7 }}
                                 whileHover={{ y: -4 }}
                             >
-                                <Card className="glass-card rounded-[30px] p-6 border-[#00E5FF]/20 hover:border-[#00E5FF]/50 transition-all duration-300">
+                                <Card className="glass-card rounded-[30px] p-6 border-[#00A396]/20 hover:border-[#00A396]/50 transition-all duration-300">
                                     <div className="flex items-center justify-between mb-4">
-                                        <h4 className="text-lg font-bold text-[#00E5FF]">AI Resume Score</h4>
-                                        <FileText className="w-5 h-5 text-[#00E5FF]" />
+                                        <h4 className="text-lg font-bold text-[#00A396]">AI Resume Score</h4>
+                                        <FileText className="w-5 h-5 text-[#00A396]" />
                                     </div>
 
                                     <div className="text-center mb-4">
                                         <motion.div
-                                            className="text-5xl font-bold bg-gradient-to-r from-[#00E5FF] to-[#00CCEE] bg-clip-text text-transparent"
+                                            className="text-5xl font-bold bg-gradient-to-r from-[#00A396] to-[#008F84] bg-clip-text text-transparent"
                                             initial={{ scale: 0 }}
                                             animate={{ scale: 1 }}
                                             transition={{ type: 'spring', delay: 0.8 }}
@@ -485,7 +485,7 @@ export function PremiumDashboard() {
                                         </p>
                                     </div>
 
-                                    <Button asChild className="w-full glass-btn bg-gradient-to-r from-[#00E5FF]/20 to-[#00E5FF]/10 hover:from-[#00E5FF]/30 hover:to-[#00E5FF]/20 border-[#00E5FF]/30">
+                                    <Button asChild className="w-full glass-btn bg-gradient-to-r from-[#00A396]/20 to-[#00A396]/10 hover:from-[#00A396]/30 hover:to-[#00A396]/20 border-[#00A396]/30">
                                         <Link href="/resume">
                                             <FileText className="w-4 h-4 mr-2" />
                                             Improve Resume
@@ -501,15 +501,15 @@ export function PremiumDashboard() {
                                 transition={{ delay: 0.8 }}
                                 whileHover={{ y: -4 }}
                             >
-                                <Card className="glass-card rounded-[30px] p-6 border-[#00FFC6]/20 hover:border-[#00FFC6]/50 transition-all duration-300">
+                                <Card className="glass-card rounded-[30px] p-6 border-[#00A396]/20 hover:border-[#00A396]/50 transition-all duration-300">
                                     <div className="flex items-center justify-between mb-4">
-                                        <h4 className="text-lg font-bold text-[#00FFC6]">Job Match</h4>
-                                        <Target className="w-5 h-5 text-[#00FFC6]" />
+                                        <h4 className="text-lg font-bold text-[#00A396]">Job Match</h4>
+                                        <Target className="w-5 h-5 text-[#00A396]" />
                                     </div>
 
                                     <div className="text-center mb-4">
                                         <motion.div
-                                            className="text-5xl font-bold bg-gradient-to-r from-[#00FFC6] to-[#00E5B8] bg-clip-text text-transparent"
+                                            className="text-5xl font-bold bg-gradient-to-r from-[#00A396] to-[#008F84] bg-clip-text text-transparent"
                                             initial={{ scale: 0 }}
                                             animate={{ scale: 1 }}
                                             transition={{ type: 'spring', delay: 0.9 }}
@@ -532,10 +532,10 @@ export function PremiumDashboard() {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.9 }}
                         >
-                            <Card className="glass-card rounded-[30px] p-6 border-[#A57CFF]/20">
+                            <Card className="glass-card rounded-[30px] p-6 border-[#FF3D8B]/20">
                                 <div className="flex items-center justify-between mb-6">
-                                    <h4 className="text-lg font-bold text-[#A57CFF]">Top Skills</h4>
-                                    <Zap className="w-5 h-5 text-[#A57CFF]" />
+                                    <h4 className="text-lg font-bold text-[#FF3D8B]">Top Skills</h4>
+                                    <Zap className="w-5 h-5 text-[#FF3D8B]" />
                                 </div>
 
                                 <div className="space-y-4">
@@ -548,11 +548,11 @@ export function PremiumDashboard() {
                                         >
                                             <div className="flex items-center justify-between mb-2">
                                                 <span className="text-sm font-medium text-white">{skill.name}</span>
-                                                <span className="text-sm font-mono text-[#A57CFF]">{skill.confidence}%</span>
+                                                <span className="text-sm font-mono text-[#FF3D8B]">{skill.confidence}%</span>
                                             </div>
                                             <div className="relative h-3 rounded-full overflow-hidden bg-white/5">
                                                 <motion.div
-                                                    className="absolute inset-0 bg-gradient-to-r from-[#A57CFF] to-[#FF6EC7] rounded-full"
+                                                    className="absolute inset-0 bg-gradient-to-r from-[#FF3D8B] to-[#FF3D8B] rounded-full"
                                                     initial={{ width: 0 }}
                                                     animate={{ width: `${skill.confidence}%` }}
                                                     transition={{ duration: 1.5, delay: 1.2 + idx * 0.1 }}
@@ -573,13 +573,13 @@ export function PremiumDashboard() {
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: 0.5 }}
                         >
-                            <Card className="glass-card rounded-[40px] p-6 border-[#00FFC6]/20">
+                            <Card className="glass-card rounded-[40px] p-6 border-[#00A396]/20">
                                 <div className="flex items-center justify-between mb-6">
-                                    <h3 className="text-xl font-bold text-[#00FFC6] flex items-center gap-2">
+                                    <h3 className="text-xl font-bold text-[#00A396] flex items-center gap-2">
                                         <CheckCircle2 className="w-6 h-6" />
                                         Today's Goals
                                     </h3>
-                                    <Badge className="bg-[#00FFC6]/20 text-[#00FFC6] border-[#00FFC6]/30 rounded-full px-3">
+                                    <Badge className="bg-[#00A396]/20 text-[#00A396] border-[#00A396]/30 rounded-full px-3">
                                         {profile.dailyGoals.filter((g) => g.completed).length}/{profile.dailyGoals.length}
                                     </Badge>
                                 </div>
@@ -593,12 +593,12 @@ export function PremiumDashboard() {
                                             transition={{ delay: 0.6 + idx * 0.1 }}
                                             onClick={() => !goal.completed && handleCompleteGoal(goal.id)}
                                             className={`p-4 rounded-2xl cursor-pointer transition-all duration-300 ${goal.completed
-                                                ? 'bg-white/5 border border-[#00FFC6]/20'
-                                                : 'bg-gradient-to-r from-[#A57CFF]/10 to-[#FF6EC7]/10 border border-[#A57CFF]/30 hover:border-[#A57CFF]/50 hover:shadow-[0_0_20px_rgba(165,124,255,0.2)]'
+                                                ? 'bg-white/5 border border-[#00A396]/20'
+                                                : 'bg-gradient-to-r from-[#FF3D8B]/10 to-[#FF3D8B]/10 border border-[#FF3D8B]/30 hover:border-[#FF3D8B]/50 hover:shadow-[0_0_20px_rgba(255, 61, 139,0.2)]'
                                                 }`}
                                         >
                                             <div className="flex items-start gap-3">
-                                                <div className={`mt-1 ${goal.completed ? 'text-[#00FFC6]' : 'text-white/40'}`}>
+                                                <div className={`mt-1 ${goal.completed ? 'text-[#00A396]' : 'text-white/40'}`}>
                                                     <CheckCircle2 className="w-5 h-5" />
                                                 </div>
                                                 <div className="flex-1">
@@ -607,7 +607,7 @@ export function PremiumDashboard() {
                                                             {goal.text}
                                                         </p>
                                                     </div>                        </div>
-                                                <Badge className="bg-[#00FFC6]/20 text-[#00FFC6] border-[#00FFC6]/30 rounded-full text-xs px-2">
+                                                <Badge className="bg-[#00A396]/20 text-[#00A396] border-[#00A396]/30 rounded-full text-xs px-2">
                                                     +{goal.xpReward} XP
                                                 </Badge>
                                             </div>
@@ -623,10 +623,10 @@ export function PremiumDashboard() {
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: 0.8 }}
                         >
-                            <Card className="glass-card rounded-[30px] p-6 border-[#00E5FF]/20">
+                            <Card className="glass-card rounded-[30px] p-6 border-[#00A396]/20">
                                 <div className="flex items-center justify-between mb-4">
                                     <h4 className="text-lg font-bold text-white flex items-center gap-2">
-                                        <Calendar className="w-5 h-5 text-[#00E5FF]" />
+                                        <Calendar className="w-5 h-5 text-[#00A396]" />
                                         Activity
                                     </h4>
                                     <Clock className="w-5 h-5 text-white/50" />
@@ -635,24 +635,24 @@ export function PremiumDashboard() {
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-2 h-2 rounded-full bg-[#00FFC6]" />
+                                            <div className="w-2 h-2 rounded-full bg-[#00A396]" />
                                             <span className="text-sm text-white">Login Streak</span>
                                         </div>
-                                        <span className="text-sm font-bold text-[#00FFC6]">{profile.streak} days</span>
+                                        <span className="text-sm font-bold text-[#00A396]">{profile.streak} days</span>
                                     </div>
                                     <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-2 h-2 rounded-full bg-[#A57CFF]" />
+                                            <div className="w-2 h-2 rounded-full bg-[#FF3D8B]" />
                                             <span className="text-sm text-white">Total XP</span>
                                         </div>
-                                        <span className="text-sm font-bold text-[#A57CFF]">{profile.currentXP}</span>
+                                        <span className="text-sm font-bold text-[#FF3D8B]">{profile.currentXP}</span>
                                     </div>
                                     <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-2 h-2 rounded-full bg-[#FF6EC7]" />
+                                            <div className="w-2 h-2 rounded-full bg-[#FF3D8B]" />
                                             <span className="text-sm text-white">Achievements</span>
                                         </div>
-                                        <span className="text-sm font-bold text-[#FF6EC7]">{profile.achievements?.length || 0}</span>
+                                        <span className="text-sm font-bold text-[#FF3D8B]">{profile.achievements?.length || 0}</span>
                                     </div>
                                 </div>
                             </Card>

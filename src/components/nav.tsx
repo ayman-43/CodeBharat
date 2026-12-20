@@ -100,7 +100,7 @@ export function Nav({ handleLogout, isLoggingOut, user }: NavProps) {
                                         
                                         <item.icon className={cn(
                                             'w-5 h-5 transition-transform group-hover:scale-110 relative z-10',
-                                            isActive && 'text-neon-cyan drop-shadow-[0_0_8px_rgba(0,229,255,0.6)]'
+                                            isActive && 'text-neon-cyan drop-shadow-[0_0_8px_rgba(0, 163, 150,0.6)]'
                                         )} />
                                         <span className="text-sm font-medium relative z-10">{item.label}</span>
                                     </div>

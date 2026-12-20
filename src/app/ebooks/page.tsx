@@ -143,7 +143,7 @@ export default function EBooksPage() {
           className="text-center space-y-4"
         >
           <div className="flex items-center justify-center gap-3">
-            <BookOpen className="w-12 h-12 text-neon-cyan drop-shadow-[0_0_8px_rgba(0,229,255,0.6)]" />
+            <BookOpen className="w-12 h-12 text-neon-cyan drop-shadow-[0_0_8px_rgba(0, 163, 150,0.6)]" />
             <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-neon-cyan via-neon-purple to-neon-emerald bg-clip-text text-transparent text-glow-cyan">
               eBooks Library
             </h1>
@@ -326,7 +326,7 @@ export default function EBooksPage() {
           <button
             onClick={() => setActiveTab('search')}
             className={`px-4 py-2 font-semibold transition-all duration-300 ${activeTab === 'search'
-              ? 'text-neon-cyan border-b-2 border-neon-cyan drop-shadow-[0_0_8px_rgba(0,229,255,0.4)]'
+              ? 'text-neon-cyan border-b-2 border-neon-cyan drop-shadow-[0_0_8px_rgba(0, 163, 150,0.4)]'
               : 'text-white/65 hover:text-white'
               }`}
           >
@@ -336,7 +336,7 @@ export default function EBooksPage() {
           <button
             onClick={() => setActiveTab('bookmarks')}
             className={`px-4 py-2 font-semibold transition-all duration-300 ${activeTab === 'bookmarks'
-              ? 'text-neon-cyan border-b-2 border-neon-cyan drop-shadow-[0_0_8px_rgba(0,229,255,0.4)]'
+              ? 'text-neon-cyan border-b-2 border-neon-cyan drop-shadow-[0_0_8px_rgba(0, 163, 150,0.4)]'
               : 'text-white/65 hover:text-white'
               }`}
           >
@@ -349,7 +349,7 @@ export default function EBooksPage() {
               loadInitialData();
             }}
             className={`px-4 py-2 font-semibold transition-all duration-300 ${activeTab === 'trending'
-              ? 'text-neon-cyan border-b-2 border-neon-cyan drop-shadow-[0_0_8px_rgba(0,229,255,0.4)]'
+              ? 'text-neon-cyan border-b-2 border-neon-cyan drop-shadow-[0_0_8px_rgba(0, 163, 150,0.4)]'
               : 'text-white/65 hover:text-white'
               }`}
           >
@@ -372,7 +372,7 @@ export default function EBooksPage() {
             {(bookSource === 'archive' || bookSource === 'both') && books.length > 0 && (
               <div className="space-y-4">
                 <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                  <BookOpen className="w-6 h-6 text-neon-cyan drop-shadow-[0_0_8px_rgba(0,229,255,0.6)]" />
+                  <BookOpen className="w-6 h-6 text-neon-cyan drop-shadow-[0_0_8px_rgba(0, 163, 150,0.6)]" />
                   Internet Archive ({books.length})
                 </h2>
                 <motion.div
@@ -397,7 +397,7 @@ export default function EBooksPage() {
             {(bookSource === 'google' || bookSource === 'both') && googleBooks.length > 0 && (
               <div className="space-y-4">
                 <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                  <BookOpen className="w-6 h-6 text-neon-purple drop-shadow-[0_0_8px_rgba(165,124,255,0.6)]" />
+                  <BookOpen className="w-6 h-6 text-neon-purple drop-shadow-[0_0_8px_rgba(255, 61, 139,0.6)]" />
                   Google Books ({googleBooks.length})
                 </h2>
                 <motion.div
@@ -472,7 +472,7 @@ export default function EBooksPage() {
         {recommendations.length > 0 && activeTab === 'search' && (
           <div className="space-y-4">
             <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-              <Star className="w-6 h-6 text-neon-emerald drop-shadow-[0_0_8px_rgba(0,255,198,0.6)]" />
+              <Star className="w-6 h-6 text-neon-emerald drop-shadow-[0_0_8px_rgba(0, 163, 150,0.6)]" />
               Recommended for You
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -562,7 +562,7 @@ function BookCard({
           className="absolute top-2 right-2 p-2 bg-black/50 backdrop-blur-sm rounded-full hover:bg-black/70 transition-all hover:scale-110"
         >
           {isBookmarked ? (
-            <BookmarkCheck className="w-5 h-5 text-neon-emerald drop-shadow-[0_0_8px_rgba(0,255,198,0.8)]" />
+            <BookmarkCheck className="w-5 h-5 text-neon-emerald drop-shadow-[0_0_8px_rgba(0, 163, 150,0.8)]" />
           ) : (
             <Bookmark className="w-5 h-5 text-white" />
           )}

@@ -1,5 +1,5 @@
-import { PremiumDashboard } from '@/components/dashboard/premium-dashboard';
+import { Home } from '@/components/cb/home';
 
 export default function HomePage() {
-  return <PremiumDashboard />;
+  return <Home />;
 }
