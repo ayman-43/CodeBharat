@@ -38,6 +38,10 @@ class Settings(BaseSettings):
 
     # External APIs (optional)
     GITHUB_TOKEN: str = ""
+    # WebRTC relays for screen share / webcam across strict NATs (comma-separated turn:/turns: URLs)
+    TURN_URLS: str = ""
+    TURN_USERNAME: str = ""
+    TURN_CREDENTIAL: str = ""
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_OAUTH_REDIRECT_URI: str = "http://127.0.0.1:5173/api/github/oauth/callback"

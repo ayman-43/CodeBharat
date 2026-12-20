@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
@@ -5,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisco
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.database import SessionLocal, get_db
 from app.models import CodingQuestion, CodingSubmission, Interview, InterviewEvent, Notification, User
 from app.security import decode_token, get_current_user, log_audit, require_roles
@@ -13,6 +15,8 @@ from app.services.gamification import award_xp
 from app.services.interview_ws import ws_manager
 from app.services.llm_provider import llm_provider
 from app.services.sandbox_runner import evaluate_against_tests, execute_code, get_sandbox_capabilities
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/interviews", tags=["interviews"])
 
@@ -111,6 +115,24 @@ class InterviewEvaluateRequest(BaseModel):
     communication_score: float
     summary: str
     recommendation: str = "strong_hire"  # strong_hire | hire | hold | needs_more_evidence
+
+
+@router.get("/rtc-config")
+def rtc_config(user: User = Depends(get_current_user)):
+    """ICE servers for the exam's WebRTC screen share and webcam.
+
+    Public STUN only works when at least one side has a reachable address; TURN
+    relays are needed for students behind symmetric NAT (campus Wi-Fi, mobile data).
+    Configure TURN_URLS / TURN_USERNAME / TURN_CREDENTIAL to enable them.
+    """
+    settings = get_settings()
+    servers: List[Dict] = [
+        {"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]},
+    ]
+    turn_urls = [u.strip() for u in settings.TURN_URLS.split(",") if u.strip()]
+    if turn_urls:
+        servers.append({"urls": turn_urls, "username": settings.TURN_USERNAME, "credential": settings.TURN_CREDENTIAL})
+    return {"ice_servers": servers, "turn_enabled": bool(turn_urls)}
 
 
 @router.get("/sandbox-capabilities")
@@ -974,7 +996,14 @@ async def interview_websocket(websocket: WebSocket, interview_id: str, token: st
     try:
         while True:
             data = await websocket.receive_json()
+            if not isinstance(data, dict):
+                continue
             msg_type = data.get("type", "chat")
+
+            # Keep-alive from the client; never relay it to the room
+            if msg_type == "ping":
+                await websocket.send_json({"type": "pong"})
+                continue
 
             if msg_type == "media_state":
                 updated = ws_manager.update_media_state(interview_id, websocket, data)
@@ -1056,13 +1085,22 @@ async def interview_websocket(websocket: WebSocket, interview_id: str, token: st
                 exclude = websocket if msg_type in ("webrtc_offer", "webrtc_answer", "webrtc_ice", "webrtc_request_stream", "code_update") else None
                 await ws_manager.broadcast(interview_id, outbound, exclude=exclude)
     except WebSocketDisconnect:
+        pass
+    except Exception as exc:  # malformed frame, abrupt network drop, platform recycling the socket
+        logger.info("Interview socket %s for %s closed: %s", conn_id, interview_id, exc)
+    finally:
+        # Always leave the room, otherwise examiners keep seeing a "ghost" student
+        # who is online but never sends video.
         ws_manager.disconnect(interview_id, websocket)
-        await ws_manager.broadcast(interview_id, {
-            "type": "presence",
-            "event": "left",
-            "conn_id": conn_id,
-            "user_id": user_id,
-            "full_name": full_name,
-            "role": role,
-            "participants": ws_manager.list_participants(interview_id),
-        })
+        try:
+            await ws_manager.broadcast(interview_id, {
+                "type": "presence",
+                "event": "left",
+                "conn_id": conn_id,
+                "user_id": user_id,
+                "full_name": full_name,
+                "role": role,
+                "participants": ws_manager.list_participants(interview_id),
+            })
+        except Exception:
+            pass

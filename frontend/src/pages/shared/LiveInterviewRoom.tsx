@@ -31,13 +31,19 @@ import {
   addIceCandidateSafely,
   buildInterviewWsUrl,
   captureVideoFrame,
+  createReconnectingSocket,
   FaceState,
   flushIceQueue,
+  loadRtcConfig,
   MediaState,
   RTC_CONFIG,
+  SHARE_STATUS_LABEL,
+  ShareStatus,
+  SocketState,
   StreamChannel,
   WsParticipant,
 } from "../../lib/webrtc";
+import { SHARE_STATUS_CLASS, useShareStatus } from "../../lib/useShareStatus";
 
 function fmtTime(sec: number) {
   const s = Math.max(0, Math.floor(sec));
@@ -105,7 +111,11 @@ export default function LiveInterviewRoom() {
   const [remoteFaceWarning, setRemoteFaceWarning] = useState("");
 
   // WebRTC & WebSocket State
-  const [wsConnected, setWsConnected] = useState(false);
+  const [socketState, setSocketState] = useState<SocketState>("connecting");
+  const wsConnected = socketState === "open";
+  const [remoteScreenPcState, setRemoteScreenPcState] = useState<RTCPeerConnectionState | undefined>(undefined);
+  const [lastRemoteFrameAt, setLastRemoteFrameAt] = useState(0);
+  const [studentPcStates, setStudentPcStates] = useState<Record<string, RTCPeerConnectionState>>({});
   const [mediaError, setMediaError] = useState("");
   const [camReady, setCamReady] = useState(false);
   const [micOn, setMicOn] = useState(true);
@@ -143,6 +153,8 @@ export default function LiveInterviewRoom() {
   const remoteScreenLiveRef = useRef(false);
   const remoteCamLiveRef = useRef(false);
   const fallbackReqTimerRef = useRef<number | null>(null);
+  const streamRetryTimerRef = useRef<number | null>(null);
+  const lastStreamRetryAtRef = useRef(0);
 
   // Dual-channel PeerConnections keyed by `${peerConnId}:${channel}`
   const pcsRef = useRef<Record<string, RTCPeerConnection>>({});
@@ -224,6 +236,21 @@ export default function LiveInterviewRoom() {
     Object.keys(pcsRef.current).forEach(closePc);
   };
 
+  // Student: close peer connections to examiner sockets that have left the room.
+  // Connected ones are kept (the examiner's socket may just have been recycled and
+  // the video is still flowing); they are closed when they stop working.
+  const dropPcsForMissingExaminers = () => {
+    Object.keys(pcsRef.current).forEach((key) => {
+      const connId = key.split(":")[0];
+      if (!examinerConnIdsRef.current.has(connId) && pcsRef.current[key]?.connectionState !== "connected") closePc(key);
+    });
+    setStudentPcStates((prev) => {
+      const next: Record<string, RTCPeerConnectionState> = {};
+      for (const [id, st] of Object.entries(prev)) if (examinerConnIdsRef.current.has(id)) next[id] = st;
+      return next;
+    });
+  };
+
   const stopLocalMedia = () => {
     camStreamRef.current?.getTracks().forEach((t) => t.stop());
     screenStreamRef.current?.getTracks().forEach((t) => t.stop());
@@ -262,6 +289,20 @@ export default function LiveInterviewRoom() {
     stream.getTracks().forEach((track) => {
       if (track.readyState === "live") pc.addTrack(track, stream);
     });
+
+    pc.onconnectionstatechange = () => {
+      if (pcsRef.current[key] !== pc) return;
+      const st = pc.connectionState;
+      if ((st === "failed" || st === "closed" || st === "disconnected") && !examinerConnIdsRef.current.has(targetConnId)) {
+        closePc(key); // examiner left for good
+        setStudentPcStates((prev) => {
+          const { [targetConnId]: _gone, ...rest } = prev;
+          return rest;
+        });
+        return;
+      }
+      if (channel === "screen") setStudentPcStates((prev) => ({ ...prev, [targetConnId]: st }));
+    };
 
     pc.onicecandidate = (ev) => {
       if (ev.candidate && ws.readyState === WebSocket.OPEN) {
@@ -311,6 +352,12 @@ export default function LiveInterviewRoom() {
       fallbackReqTimerRef.current = null;
     }
 
+    // Connections from the student's previous socket keep the video playing until
+    // this one connects (sockets are recycled every ~5 min); they are closed below.
+    const dropStaleForChannel = () =>
+      Object.keys(pcsRef.current)
+        .filter((k) => k.endsWith(`:${channel}`) && k !== key)
+        .forEach(closePc);
     closePc(key);
     const pc = new RTCPeerConnection(RTC_CONFIG);
     pcsRef.current[key] = pc;
@@ -338,12 +385,18 @@ export default function LiveInterviewRoom() {
     };
 
     pc.onconnectionstatechange = () => {
+      if (pcsRef.current[key] !== pc) return; // replaced by a newer connection
+      if (channel === "screen") setRemoteScreenPcState(pc.connectionState);
       if (pc.connectionState === "connected") {
+        dropStaleForChannel();
         if (channel === "screen") setRemoteScreenLive(true);
         else setRemoteCamLive(true);
       } else if (pc.connectionState === "failed" || pc.connectionState === "closed") {
         if (channel === "screen") setRemoteScreenLive(false);
         else setRemoteCamLive(false);
+        if (pc.connectionState === "failed") scheduleStreamRetry(1500);
+      } else if (pc.connectionState === "disconnected") {
+        scheduleStreamRetry(4000);
       }
     };
 
@@ -372,6 +425,17 @@ export default function LiveInterviewRoom() {
         target_conn_id: senderConnId,
       })
     );
+  };
+
+  /** Examiner: ask the student for a fresh offer (ICE restart) at most every 5s. */
+  const scheduleStreamRetry = (delayMs: number) => {
+    if (streamRetryTimerRef.current) return;
+    streamRetryTimerRef.current = window.setTimeout(() => {
+      streamRetryTimerRef.current = null;
+      if (Date.now() - lastStreamRetryAtRef.current < 5000) return;
+      lastStreamRetryAtRef.current = Date.now();
+      requestStudentStreams();
+    }, delayMs);
   };
 
   const requestStudentStreams = (targetConnId?: string) => {
@@ -649,21 +713,9 @@ export default function LiveInterviewRoom() {
     if (!token) return;
 
     let cancelled = false;
-    const ws = new WebSocket(buildInterviewWsUrl(interviewId, token));
-    wsRef.current = ws;
+    loadRtcConfig(token);
 
-    ws.onopen = () => {
-      if (cancelled) return;
-      setWsConnected(true);
-      if (!isRecruiterView) {
-        sendMediaState();
-      }
-    };
-    ws.onclose = () => {
-      if (!cancelled) setWsConnected(false);
-    };
-
-    ws.onmessage = async (ev) => {
+    const onMessage = async (ev: MessageEvent) => {
       if (cancelled) return;
       try {
         const msg = JSON.parse(ev.data);
@@ -682,6 +734,7 @@ export default function LiveInterviewRoom() {
               // Single backup request after 2.2s if WebRTC didn't connect on student's automatic offer
               if (!fallbackReqTimerRef.current) {
                 fallbackReqTimerRef.current = window.setTimeout(() => {
+                  fallbackReqTimerRef.current = null;
                   if (!cancelled && (!remoteScreenLiveRef.current || !remoteCamLiveRef.current)) {
                     requestStudentStreams(st.conn_id);
                   }
@@ -692,6 +745,7 @@ export default function LiveInterviewRoom() {
             examinerConnIdsRef.current = new Set(
               parts.filter((p) => p.role === "recruiter" || p.role === "admin").map((p) => p.conn_id)
             );
+            dropPcsForMissingExaminers();
             if (camStreamRef.current || screenStreamRef.current) {
               await broadcastStreamsToExaminers(["webcam", "screen"]);
             }
@@ -705,16 +759,17 @@ export default function LiveInterviewRoom() {
               studentConnIdRef.current = st.conn_id;
               setRemoteMediaState(st.media_state || {});
             } else {
-              setRemoteCamLive(false);
-              setRemoteScreenLive(false);
               setWsRemoteCam("");
               setWsRemoteScreen("");
+              // Keep peer connections: P2P video survives the student's socket being
+              // recycled. If the student is really gone they fail and the status says so.
               studentConnIdRef.current = null;
             }
           } else {
             examinerConnIdsRef.current = new Set(
               parts.filter((p) => p.role === "recruiter" || p.role === "admin").map((p) => p.conn_id)
             );
+            dropPcsForMissingExaminers();
             // Student is the SOLE WebRTC offerer when a new examiner joins!
             if (msg.event === "joined" && (msg.role === "recruiter" || msg.role === "admin") && msg.conn_id) {
               sendMediaState();
@@ -761,6 +816,7 @@ export default function LiveInterviewRoom() {
         } else if (msg.type === "screen_frame" && isRecruiterView && msg.sender_role === "student" && typeof msg.data === "string") {
           setStudentOnline(true);
           setWsRemoteScreen(msg.data);
+          setLastRemoteFrameAt(Date.now());
         } else if (msg.type === "cam_frame" && isRecruiterView && msg.sender_role === "student" && typeof msg.data === "string") {
           setStudentOnline(true);
           setWsRemoteCam(msg.data);
@@ -802,11 +858,27 @@ export default function LiveInterviewRoom() {
       }
     };
 
+    const sock = createReconnectingSocket({
+      url: () => buildInterviewWsUrl(interviewId, getToken() || token),
+      onOpen: (ws) => {
+        wsRef.current = ws;
+        if (!isRecruiterView) sendMediaState();
+      },
+      onMessage,
+      onState: (state) => {
+        if (!cancelled) setSocketState(state);
+      },
+    });
+
     return () => {
       cancelled = true;
       if (fallbackReqTimerRef.current) window.clearTimeout(fallbackReqTimerRef.current);
+      fallbackReqTimerRef.current = null;
+      if (streamRetryTimerRef.current) window.clearTimeout(streamRetryTimerRef.current);
+      streamRetryTimerRef.current = null;
       closeAllPcs();
-      ws.close();
+      sock.stop();
+      wsRef.current = null;
     };
   }, [interviewId, isPractice, isRecruiterView, user?.id]);
 
@@ -951,6 +1023,7 @@ export default function LiveInterviewRoom() {
         videoTrack.onended = () => {
           setScreenReady(false);
           sendMediaState({ screen_on: false });
+          Object.keys(pcsRef.current).filter((k) => k.endsWith(":screen")).forEach(closePc);
           if (consentOkRef.current && !terminatedRef.current) {
             setProctorAlert("Screen sharing stopped! Click 'Re-share Screen' immediately so the examiner can monitor you.");
             apiFetch(`/api/interviews/${interviewId}/event`, {
@@ -1052,7 +1125,9 @@ export default function LiveInterviewRoom() {
         }),
       });
       setRunOut(res);
+      sendMediaState({ screen_on: false, webcam_on: false, mic_on: false });
       stopLocalMedia();
+      closeAllPcs();
       loadInterview();
     } catch (e: any) {
       setProctorAlert(e?.message || "Submission failed.");
@@ -1103,6 +1178,32 @@ export default function LiveInterviewRoom() {
   const aiEval = latestSub?.ai_evaluation || iv?.evaluation_report?.ai_auto_evaluation;
   const isLocked = Boolean(terminatedInfo) && !isRecruiterView;
   const showingRemoteScreen = remoteScreenLive || Boolean(wsRemoteScreen);
+  const examEnded = Boolean(terminatedInfo) || ["submitted", "completed", "terminated"].includes(iv?.status || "");
+
+  // Examiner view: state of the student's screen share as it reaches this examiner
+  const { status: remoteShareStatus, interruption: remoteShareInterruption } = useShareStatus({
+    socketState,
+    studentOnline,
+    screenOn: Boolean(remoteMediaState?.screen_on),
+    webrtcLive: remoteScreenLive,
+    pcState: remoteScreenPcState,
+    lastFrameAt: lastRemoteFrameAt,
+    ended: examEnded,
+  });
+
+  // Student view: state of the student's own outgoing screen share
+  const ownShareStatus: ShareStatus =
+    examEnded || !screenReady || socketState === "closed"
+      ? "disconnected"
+      : socketState === "reconnecting"
+        ? "reconnecting"
+        : socketState === "connecting"
+          ? "connecting"
+          : Object.values(studentPcStates).some((st) => st === "failed" || st === "disconnected") &&
+              !Object.values(studentPcStates).some((st) => st === "connected")
+            ? "reconnecting"
+            : "sharing";
+  const shareStatus = isRecruiterView ? remoteShareStatus : ownShareStatus;
   const showingRemoteCam = remoteCamLive || Boolean(wsRemoteCam);
   const myFaceBadge = faceBadgeInfo(faceState, faceCount);
   const examinerFaceBadge = faceBadgeInfo(remoteFaceState, remoteFaceCount);
@@ -1131,7 +1232,17 @@ export default function LiveInterviewRoom() {
               {!isPractice && !terminatedInfo && (
                 <span className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${wsConnected ? "bg-peacock-200" : "bg-stone"}`}>
                   {wsConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-                  {wsConnected ? "LIVE MONITOR" : "CONNECTING"}
+                  {wsConnected ? "LIVE MONITOR" : socketState === "reconnecting" ? "RECONNECTING" : socketState === "closed" ? "DISCONNECTED" : "CONNECTING"}
+                </span>
+              )}
+              {!isPractice && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${SHARE_STATUS_CLASS[shareStatus]}`}
+                  role="status"
+                  aria-live="polite"
+                  title="Screen sharing status"
+                >
+                  <Monitor className="h-3 w-3" /> {SHARE_STATUS_LABEL[shareStatus]}
                 </span>
               )}
               {terminatedInfo && (
@@ -1432,6 +1543,11 @@ export default function LiveInterviewRoom() {
                   <div className="absolute top-2 left-2 rounded border border-white/40 bg-black/75 px-2 py-0.5 text-[10px] font-mono text-white flex items-center gap-1">
                     <Monitor className="h-3 w-3" /> {remoteScreenLive ? "SCREEN LIVE (WebRTC)" : wsRemoteScreen ? "SCREEN LIVE (WS)" : "SCREEN OFF"}
                   </div>
+                  {remoteShareInterruption && (
+                    <div className="absolute inset-x-2 bottom-10 rounded border-2 border-ink bg-rani-200 px-2 py-1 text-[11px] font-bold text-ink text-center" role="alert">
+                      {remoteShareInterruption}
+                    </div>
+                  )}
                   {showingRemoteScreen && (
                     <button
                       type="button"

@@ -1,4 +1,5 @@
 import json
+import uuid
 from collections import defaultdict
 from typing import Dict, List, Optional
 
@@ -14,7 +15,9 @@ class InterviewConnectionManager:
 
     async def connect(self, room_id: str, websocket: WebSocket, user_id: str, full_name: str, role: str) -> str:
         await websocket.accept()
-        conn_id = str(id(websocket))
+        # id(websocket) can be reused after garbage collection, which mixed up
+        # reconnecting peers; a UUID is unique per connection.
+        conn_id = uuid.uuid4().hex
         self.rooms[room_id].append({
             "ws": websocket,
             "conn_id": conn_id,
@@ -45,6 +48,8 @@ class InterviewConnectionManager:
         return conn_id
 
     def disconnect(self, room_id: str, websocket: WebSocket):
+        if room_id not in self.rooms:
+            return
         self.rooms[room_id] = [p for p in self.rooms[room_id] if p["ws"] is not websocket]
         if not self.rooms[room_id]:
             self.rooms.pop(room_id, None)
@@ -109,7 +114,7 @@ class InterviewConnectionManager:
         payload = json.dumps(message)
         dead = []
         for p in self.rooms.get(room_id, []):
-            if str(id(p["ws"])) != target_conn_id or p["ws"] is exclude:
+            if p.get("conn_id") != target_conn_id or p["ws"] is exclude:
                 continue
             try:
                 await p["ws"].send_text(payload)

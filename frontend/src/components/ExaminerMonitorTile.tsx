@@ -17,13 +17,18 @@ import { apiFetch, getToken } from "../lib/api";
 import {
   addIceCandidateSafely,
   buildInterviewWsUrl,
+  createReconnectingSocket,
   FaceState,
   flushIceQueue,
+  loadRtcConfig,
   MediaState,
   RTC_CONFIG,
+  SHARE_STATUS_LABEL,
+  SocketState,
   StreamChannel,
   WsParticipant,
 } from "../lib/webrtc";
+import { SHARE_STATUS_CLASS, useShareStatus } from "../lib/useShareStatus";
 
 interface ExaminerMonitorTileProps {
   interview: any;
@@ -63,8 +68,13 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
   const fallbackReqTimerRef = useRef<number | null>(null);
   const webrtcScreenLiveRef = useRef(false);
   const webrtcCamLiveRef = useRef(false);
+  const lastRetryAtRef = useRef(0);
+  const retryTimerRef = useRef<number | null>(null);
 
-  const [wsConnected, setWsConnected] = useState(false);
+  const [socketState, setSocketState] = useState<SocketState>("connecting");
+  const wsConnected = socketState === "open";
+  const [screenPcState, setScreenPcState] = useState<RTCPeerConnectionState | undefined>(undefined);
+  const [lastScreenFrameAt, setLastScreenFrameAt] = useState(0);
   const [studentOnline, setStudentOnline] = useState(Boolean(interview.live_room?.student_online));
   const [camLive, setCamLive] = useState(false);
   const [screenLive, setScreenLive] = useState(false);
@@ -130,6 +140,17 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
     );
   };
 
+  /** Ask the student for a fresh offer (ICE restart) at most every 5s. */
+  const scheduleStreamRetry = (delayMs: number) => {
+    if (retryTimerRef.current) return;
+    retryTimerRef.current = window.setTimeout(() => {
+      retryTimerRef.current = null;
+      if (Date.now() - lastRetryAtRef.current < 5000) return;
+      lastRetryAtRef.current = Date.now();
+      requestStreams();
+    }, delayMs);
+  };
+
   const handleOffer = async (msg: any) => {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -143,6 +164,12 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
       fallbackReqTimerRef.current = null;
     }
 
+    // Connections from the student's previous socket keep the video playing until
+    // this one connects (sockets are recycled every ~5 min); they are closed below.
+    const dropStaleForChannel = () =>
+      Object.keys(pcsRef.current)
+        .filter((k) => k.endsWith(`:${channel}`) && k !== key)
+        .forEach(closePc);
     closePc(key);
     const pc = new RTCPeerConnection(RTC_CONFIG);
     pcsRef.current[key] = pc;
@@ -170,12 +197,19 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
     };
 
     pc.onconnectionstatechange = () => {
+      if (pcsRef.current[key] !== pc) return; // replaced by a newer connection
+      if (channel === "screen") setScreenPcState(pc.connectionState);
       if (pc.connectionState === "connected") {
+        dropStaleForChannel();
         if (channel === "screen") setScreenLive(true);
         else setCamLive(true);
       } else if (pc.connectionState === "failed" || pc.connectionState === "closed") {
         if (channel === "screen") setScreenLive(false);
         else setCamLive(false);
+        if (pc.connectionState === "failed") scheduleStreamRetry(1500);
+      } else if (pc.connectionState === "disconnected") {
+        // Often recovers by itself; if not, renegotiate
+        scheduleStreamRetry(4000);
       }
     };
 
@@ -211,17 +245,9 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
     if (!token) return;
 
     let cancelled = false;
-    const ws = new WebSocket(buildInterviewWsUrl(interview.id, token));
-    wsRef.current = ws;
+    loadRtcConfig(token);
 
-    ws.onopen = () => {
-      if (!cancelled) setWsConnected(true);
-    };
-    ws.onclose = () => {
-      if (!cancelled) setWsConnected(false);
-    };
-
-    ws.onmessage = async (ev) => {
+    const onMessage = async (ev: MessageEvent) => {
       if (cancelled) return;
       try {
         const msg = JSON.parse(ev.data);
@@ -236,16 +262,17 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
             // Only send ONE backup request after 2.2s if neither WebRTC nor offer arrived yet.
             if (msg.type === "welcome" && !fallbackReqTimerRef.current) {
               fallbackReqTimerRef.current = window.setTimeout(() => {
+                fallbackReqTimerRef.current = null;
                 if (!cancelled && (!webrtcScreenLiveRef.current || !webrtcCamLiveRef.current)) {
                   requestStreams(student.conn_id);
                 }
               }, 2200);
             }
           } else {
-            setCamLive(false);
-            setScreenLive(false);
             setWsCamFrame("");
             setWsScreenFrame("");
+            // Keep peer connections: P2P video survives the student's socket being
+            // recycled. If the student is really gone they fail and the status says so.
             studentConnIdRef.current = null;
           }
         } else if (msg.type === "media_state" && msg.sender_role === "student") {
@@ -266,6 +293,7 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
         } else if (msg.type === "screen_frame" && msg.sender_role === "student" && typeof msg.data === "string") {
           setStudentOnline(true);
           setWsScreenFrame(msg.data);
+          setLastScreenFrameAt(Date.now());
         } else if (msg.type === "cam_frame" && msg.sender_role === "student" && typeof msg.data === "string") {
           setStudentOnline(true);
           setWsCamFrame(msg.data);
@@ -295,11 +323,26 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
       }
     };
 
+    const sock = createReconnectingSocket({
+      url: () => buildInterviewWsUrl(interview.id, getToken() || token),
+      onOpen: (ws) => {
+        wsRef.current = ws;
+      },
+      onMessage,
+      onState: (state) => {
+        if (!cancelled) setSocketState(state);
+      },
+    });
+
     return () => {
       cancelled = true;
       if (fallbackReqTimerRef.current) window.clearTimeout(fallbackReqTimerRef.current);
+      fallbackReqTimerRef.current = null;
+      if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
       Object.keys(pcsRef.current).forEach(closePc);
-      ws.close();
+      sock.stop();
+      wsRef.current = null;
     };
   }, [interview.id]);
 
@@ -315,12 +358,23 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
     onTerminated?.();
   };
 
+  const examEnded = Boolean(terminatedInfo) || ["submitted", "completed", "terminated"].includes(interview.status);
+  const { status: shareStatus, interruption } = useShareStatus({
+    socketState,
+    studentOnline,
+    screenOn: Boolean(mediaState.screen_on),
+    webrtcLive: screenLive,
+    pcState: screenPcState,
+    lastFrameAt: lastScreenFrameAt,
+    ended: examEnded,
+  });
   const showingScreen = screenLive || Boolean(wsScreenFrame);
   const showingCam = camLive || Boolean(wsCamFrame);
   const faceBadge = faceBadgeInfo(mediaState.face_state, mediaState.face_count);
 
   return (
     <div
+      data-interview-id={interview.id}
       className={`sb-card p-4 space-y-3 ${terminatedInfo ? "border-rose-600" : ""}`}
       style={{ backgroundColor: terminatedInfo ? "#FFE0EC" : "#FFFFFF" }}
     >
@@ -408,6 +462,18 @@ export function ExaminerMonitorTile({ interview, onTerminated }: ExaminerMonitor
           <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded border border-white/40 bg-black/75 px-1.5 py-0.5 text-[10px] font-mono text-white">
             <Monitor className="h-3 w-3" /> {screenLive ? "SCREEN LIVE (WebRTC)" : wsScreenFrame ? "SCREEN LIVE (WS)" : "SCREEN OFF"}
           </div>
+          <div
+            className={`absolute top-1.5 right-1.5 rounded border-2 border-ink px-1.5 py-0.5 text-[10px] font-bold ${SHARE_STATUS_CLASS[shareStatus]}`}
+            role="status"
+            aria-live="polite"
+          >
+            {SHARE_STATUS_LABEL[shareStatus]}
+          </div>
+          {interruption && (
+            <div className="absolute inset-x-1.5 bottom-9 rounded border-2 border-ink bg-rani-200 px-2 py-1 text-[10px] font-bold text-ink text-center" role="alert">
+              {interruption}
+            </div>
+          )}
           {showingScreen && (
             <button
               type="button"
