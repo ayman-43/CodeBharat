@@ -27,6 +27,8 @@ class LLMProvider:
             return "deterministic_evidence_engine"
         if pref == "groq" and self.settings.GROQ_API_KEY:
             return f"groq:{self.settings.GROQ_MODEL}"
+        if pref == "bedrock" and self.settings.BEDROCK_API_KEY:
+            return f"bedrock:{self.settings.BEDROCK_MODEL}"
         if pref == "gemini" and self.settings.GEMINI_API_KEY:
             return f"gemini:{self.settings.GEMINI_MODEL}"
         if pref == "openai" and self.settings.OPENAI_API_KEY:
@@ -34,6 +36,8 @@ class LLMProvider:
         if pref == "auto":
             if self.settings.GROQ_API_KEY:
                 return f"groq:{self.settings.GROQ_MODEL}"
+            if self.settings.BEDROCK_API_KEY:
+                return f"bedrock:{self.settings.BEDROCK_MODEL}"
             if self.settings.GEMINI_API_KEY:
                 return f"gemini:{self.settings.GEMINI_MODEL}"
             if self.settings.OPENAI_API_KEY:
@@ -43,7 +47,7 @@ class LLMProvider:
     def is_live_llm(self) -> bool:
         return self.active_provider_name() != "deterministic_evidence_engine"
 
-    def _call_groq(self, system_prompt: str, user_prompt: str, temperature: float, json_mode: bool = False) -> Optional[str]:
+    def _call_groq(self, system_prompt: str, user_prompt: str, temperature: float, json_mode: bool = False, max_tokens: int = 1200) -> Optional[str]:
         from groq import Groq
         client = Groq(api_key=self.settings.GROQ_API_KEY)
         models_to_try = [self.settings.GROQ_MODEL]
@@ -58,7 +62,7 @@ class LLMProvider:
                         {"role": "user", "content": user_prompt},
                     ],
                     "temperature": temperature,
-                    "max_tokens": 1200,
+                    "max_tokens": max_tokens,
                 }
                 if json_mode:
                     kwargs["response_format"] = {"type": "json_object"}
@@ -69,13 +73,32 @@ class LLMProvider:
                 logger.warning("Groq model %s failed: %s", model, exc)
         return None
 
-    def generate_text(self, system_prompt: str, user_prompt: str, temperature: float = 0.2) -> Optional[str]:
+    def _call_bedrock(self, system_prompt: str, user_prompt: str, temperature: float, max_tokens: Optional[int]) -> Optional[str]:
+        from openai import OpenAI
+        client = OpenAI(api_key=self.settings.BEDROCK_API_KEY, base_url=self.settings.BEDROCK_BASE_URL, timeout=90)
+        kwargs: Dict[str, Any] = {
+            "model": self.settings.BEDROCK_MODEL,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": temperature,
+        }
+        if max_tokens:
+            kwargs["max_tokens"] = max_tokens
+        resp = client.chat.completions.create(**kwargs)
+        return _strip_reasoning_tags(resp.choices[0].message.content or "")
+
+    def generate_text(self, system_prompt: str, user_prompt: str, temperature: float = 0.2, max_tokens: Optional[int] = None) -> Optional[str]:
         provider = self.active_provider_name()
         if provider == "deterministic_evidence_engine":
             return None
         try:
             if provider.startswith("groq:"):
-                return self._call_groq(system_prompt, user_prompt, temperature, json_mode=False)
+                return self._call_groq(system_prompt, user_prompt, temperature, json_mode=False, max_tokens=max_tokens or 1200)
+
+            if provider.startswith("bedrock:"):
+                return self._call_bedrock(system_prompt, user_prompt, temperature, max_tokens)
 
             if provider.startswith("gemini:"):
                 from google import genai
@@ -103,15 +126,15 @@ class LLMProvider:
             return None
         return None
 
-    def generate_json(self, system_prompt: str, user_prompt: str) -> Optional[Dict[str, Any]]:
+    def generate_json(self, system_prompt: str, user_prompt: str, max_tokens: Optional[int] = None) -> Optional[Dict[str, Any]]:
         provider = self.active_provider_name()
         if provider == "deterministic_evidence_engine":
             return None
         sys_p = system_prompt + "\nRespond with valid JSON only. No markdown fences."
         if provider.startswith("groq:"):
-            raw = self._call_groq(sys_p, user_prompt, temperature=0.05, json_mode=True)
+            raw = self._call_groq(sys_p, user_prompt, temperature=0.05, json_mode=True, max_tokens=max_tokens or 1200)
         else:
-            raw = self.generate_text(sys_p, user_prompt, temperature=0.05)
+            raw = self.generate_text(sys_p, user_prompt, temperature=0.05, max_tokens=max_tokens)
         if not raw:
             return None
         cleaned = _strip_reasoning_tags(raw)
