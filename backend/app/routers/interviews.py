@@ -1093,14 +1093,6 @@ async def interview_websocket(websocket: WebSocket, interview_id: str, token: st
         # who is online but never sends video.
         ws_manager.disconnect(interview_id, websocket)
         try:
-            await ws_manager.broadcast(interview_id, {
-                "type": "presence",
-                "event": "left",
-                "conn_id": conn_id,
-                "user_id": user_id,
-                "full_name": full_name,
-                "role": role,
-                "participants": ws_manager.list_participants(interview_id),
-            })
+            await ws_manager.notify_left(interview_id, conn_id, user_id, full_name, role)
         except Exception:
             pass

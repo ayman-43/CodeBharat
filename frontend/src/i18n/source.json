@@ -425,6 +425,7 @@
   "Exam Title",
   "Exam scheduled for",
   "Exam terminated due to proctoring violation.",
+  "Exam terminated.",
   "Examiner Final Marks (Override)",
   "Examiner Live Monitoring (WebRTC + WebSocket)",
   "Examiner notes / reason for override…",

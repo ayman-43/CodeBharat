@@ -425,6 +425,7 @@
  "Exam Title": "परीक्षा शीर्षक",
  "Exam scheduled for": "के लिए परीक्षा निर्धारित",
  "Exam terminated due to proctoring violation.": "प्रॉक्टरिंग उल्लंघन के कारण परीक्षा समाप्त की गई।",
+ "Exam terminated.": "परीक्षा समाप्त।",
  "Examiner Final Marks (Override)": "परीक्षक अंतिम अंक (ओवरराइड)",
  "Examiner Live Monitoring (WebRTC + WebSocket)": "परीक्षक लाइव मॉनिटरिंग (WebRTC + WebSocket)",
  "Examiner notes / reason for override…": "परीक्षक नोट्स / ओवरराइड का कारण…",

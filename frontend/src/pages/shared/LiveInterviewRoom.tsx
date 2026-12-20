@@ -498,6 +498,40 @@ export default function LiveInterviewRoom() {
     };
   }, [interviewId, isPractice]);
 
+  // Student: re-check the exam status every 15s. Termination is also pushed over the
+  // socket, but that message can be missed while the socket reconnects (or lands on a
+  // different server instance), and the screen capture must stop either way.
+  useEffect(() => {
+    if (isPractice || !interviewId || isRecruiterView || !consentOk || terminatedInfo) return;
+    if (iv?.status === "submitted" || iv?.status === "completed") return;
+    const t = window.setInterval(() => {
+      if (document.hidden || terminatedRef.current) return;
+      // Status only: loadInterview() would also reset the code editor
+      apiFetch(`/api/interviews/${interviewId}`)
+        .then((data) => {
+          if (data.status === "terminated" && !terminatedRef.current) {
+            terminatedRef.current = true;
+            setTerminatedInfo({
+              reason: data.evaluation_report?.termination_reason || "examiner_terminated",
+              detail: data.evaluation_report?.termination_detail || "Exam terminated.",
+              at: data.evaluation_report?.terminated_at,
+            });
+            sendMediaState({ screen_on: false, webcam_on: false, mic_on: false });
+            stopLocalMedia();
+            closeAllPcs();
+            setIv((prev: any) => (prev ? { ...prev, status: "terminated" } : prev));
+          } else if (data.status === "submitted" || data.status === "completed") {
+            sendMediaState({ screen_on: false, webcam_on: false, mic_on: false });
+            stopLocalMedia();
+            closeAllPcs();
+            setIv((prev: any) => (prev ? { ...prev, status: data.status } : prev));
+          }
+        })
+        .catch(() => {});
+    }, 15000);
+    return () => window.clearInterval(t);
+  }, [isPractice, interviewId, isRecruiterView, consentOk, terminatedInfo, iv?.status]);
+
   // Strict exam termination (fires BOTH WebSocket frame + keepalive POST in <10ms!)
   const terminateExam = async (reason: string, detail: string) => {
     if (isPractice || !interviewId || terminatedRef.current) return;
