@@ -54,6 +54,7 @@ class RealtimeBus:
         self._runner: Optional[asyncio.Task] = None
         self._ref = 0
         self._http: Optional[httpx.AsyncClient] = None
+        self._http_loop = None
         self._send_lock: Optional[asyncio.Lock] = None
 
     # ------------------------------------------------------------------ public
@@ -68,7 +69,11 @@ class RealtimeBus:
         self._joined.setdefault(room_id, asyncio.Event())
         self._ensure_runner()
         if self._ws is not None:
-            await self._join(room_id)
+            try:
+                await self._join(room_id)
+            except Exception as exc:
+                # The bus socket is closing/reconnecting; the runner re-joins every room
+                logger.info("Realtime join for %s deferred: %r", room_id, exc)
         try:
             await asyncio.wait_for(self._joined[room_id].wait(), timeout=wait)
         except asyncio.TimeoutError:
@@ -79,7 +84,7 @@ class RealtimeBus:
             return
         self._rooms.discard(room_id)
         self._joined.pop(room_id, None)
-        if self._ws is not None:
+        if self._ws is not None and room_id not in self._rooms:
             try:
                 await self._send({"topic": f"realtime:{_topic(room_id)}", "event": "phx_leave", "payload": {}})
             except Exception:
@@ -93,8 +98,11 @@ class RealtimeBus:
         body = json.dumps(envelope, separators=(",", ":"), sort_keys=True)
         message = {"body": body, "sig": self._sign(body)}
         try:
-            if self._http is None:
+            loop = asyncio.get_running_loop()
+            if self._http is None or self._http_loop is not loop:
+                # A client is bound to the event loop it was created on
                 self._http = httpx.AsyncClient(timeout=10)
+                self._http_loop = loop
             resp = await self._http.post(
                 f"{self.url}/realtime/v1/api/broadcast",
                 headers={"apikey": self.key, "Authorization": f"Bearer {self.key}"},
@@ -103,7 +111,7 @@ class RealtimeBus:
             if resp.status_code >= 300:
                 logger.warning("Realtime publish %s for %s failed: %s %s", kind, room_id, resp.status_code, resp.text[:200])
         except Exception as exc:
-            logger.warning("Realtime publish %s for %s failed: %s", kind, room_id, exc)
+            logger.warning("Realtime publish %s for %s failed: %r", kind, room_id, exc)
 
     # ---------------------------------------------------------------- internals
     def _sign(self, body: str) -> str:
@@ -114,6 +122,8 @@ class RealtimeBus:
             self._runner = asyncio.create_task(self._run())
 
     async def _send(self, frame: dict) -> None:
+        if self._ws is None:
+            raise ConnectionError("realtime bus not connected")
         if self._send_lock is None:
             self._send_lock = asyncio.Lock()
         self._ref += 1
@@ -153,7 +163,9 @@ class RealtimeBus:
                     async for raw in ws:
                         await self._on_frame(raw)
                         if not self._rooms:
-                            break
+                            await asyncio.sleep(2)  # a new socket may join right away
+                            if not self._rooms:
+                                break
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
