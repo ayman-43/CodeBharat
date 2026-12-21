@@ -1,0 +1,276 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* CodeBharat: "desi sticker book" theme.
+   Paper white, neel-ink outlines and hard offset shadows, flat festival colours.
+   Old class names (glass-card, neon-border, …) are kept and restyled so legacy pages follow along. */
+
+@layer base {
+  :root,
+  .dark {
+    --background: 0 0% 100%;          /* paper   #FFFFFF */
+    --foreground: 248 58% 18%;        /* neel    #1B1446 */
+
+    --card: 0 0% 100%;
+    --card-foreground: 248 58% 18%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 248 58% 18%;
+
+    --primary: 248 58% 18%;           /* ink buttons, ink links */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 44 100% 55%;         /* haldi   #FFC21A */
+    --secondary-foreground: 248 58% 18%;
+    --accent: 336 100% 62%;           /* rani    #FF3D8B */
+    --accent-foreground: 248 58% 18%;
+
+    --muted: 252 45% 96%;
+    --muted-foreground: 250 15% 38%;
+    --destructive: 357 74% 53%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 248 58% 18%;
+    --input: 248 58% 18%;
+    --ring: 231 100% 65%;             /* sky     #4F6BFF */
+
+    --radius: 0.875rem;
+
+    --chart-1: 44 100% 55%;
+    --chart-2: 336 100% 62%;
+    --chart-3: 175 100% 32%;
+    --chart-4: 231 100% 65%;
+    --chart-5: 248 58% 18%;
+
+    --ink: #1B1446;
+    --haldi: #FFC21A;
+    --rani: #FF3D8B;
+    --peacock: #00A396;
+    --sky: #4F6BFF;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-background text-foreground font-body;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    position: relative;
+  }
+  h1, h2 {
+    @apply font-headline;
+    letter-spacing: -0.01em;
+  }
+  main {
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--haldi);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--sky);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Sticker surface: replaces the old frosted-glass card */
+  .glass-card,
+  .sticker {
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    box-shadow: 4px 4px 0 0 var(--ink);
+    border-radius: var(--radius);
+    position: relative;
+  }
+
+  .text-glow,
+  .text-glow-cyan,
+  .text-glow-purple,
+  .text-glow-emerald {
+    text-shadow: none;
+  }
+
+  .glass-btn {
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    box-shadow: 3px 3px 0 0 var(--ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .glass-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 0 var(--ink);
+  }
+  .glass-btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 0 var(--ink);
+  }
+
+  .animated-gradient {
+    background: var(--haldi);
+  }
+
+  .neon-border {
+    border: 2.5px solid var(--ink);
+  }
+
+  /* The old animated mesh background is retired. Some pages use it as their wrapper,
+     so only its decoration is removed, never the element. */
+  .mesh-wave-bg,
+  .mesh-wave-bg-fast,
+  .mesh-wave-bg-slow,
+  .mesh-wave-bg-intense {
+    background: none !important;
+    animation: none !important;
+    filter: none !important;
+  }
+  .mesh-wave-bg::before,
+  .mesh-wave-bg-intense::before {
+    content: none !important;
+  }
+  .global-video-background {
+    display: none;
+  }
+
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink) transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 8px; }
+}
+
+/* ── Home hero toys ───────────────────────────────────────── */
+/* Puffy sticker letters: colour fill, ink outline, stacked ink extrusion */
+.puffy-letter {
+  display: inline-block;
+  -webkit-text-stroke: 0.045em var(--ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0.02em 0.02em 0 var(--ink), 0.04em 0.04em 0 var(--ink),
+    0.06em 0.06em 0 var(--ink), 0.08em 0.08em 0 var(--ink);
+  transition: transform 0.25s cubic-bezier(.3,1.6,.5,1);
+  cursor: default;
+}
+.puffy-letter:hover {
+  transform: translateY(-0.12em) rotate(var(--r, -6deg)) scale(1.06);
+}
+
+/* Notebook graph paper behind the hero */
+.graph-paper {
+  background-color: #F4F6FF;
+  background-image:
+    linear-gradient(#DCE2FF 1.5px, transparent 1.5px),
+    linear-gradient(90deg, #DCE2FF 1.5px, transparent 1.5px),
+    linear-gradient(#EAEEFF 1px, transparent 1px),
+    linear-gradient(90deg, #EAEEFF 1px, transparent 1px);
+  background-size: 112px 112px, 112px 112px, 28px 28px, 28px 28px;
+  background-position: -1px -1px;
+}
+
+/* Speech-bubble tail on the greeting */
+.speech-bubble { position: relative; }
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: 22px;
+  bottom: -12px;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+  transform: skewY(35deg) rotate(45deg);
+}
+
+/* Language stamp: still by default, spins once when hovered */
+.lang-stamp {
+  transform: rotate(-12deg);
+  filter: drop-shadow(4px 4px 0 var(--ink));
+}
+.lang-stamp svg { transition: transform 1.2s cubic-bezier(.3,.9,.3,1); }
+.lang-stamp:hover svg { transform: rotate(360deg); }
+
+/* ── Home: Apple-like ─────────────────────────────────────── */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+.reveal-in { opacity: 1; transform: none; }
+.answer-in { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+.skeleton { border-radius: 6px; background: linear-gradient(90deg, #EDEDF0, #F7F7F9, #EDEDF0); background-size: 200% 100%; animation: skel 1.4s linear infinite; }
+@keyframes skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .answer-in, .skeleton { animation: none; }
+}
+
+/* Soft saffron wash behind the hero */
+.hero-glow {
+  background:
+    radial-gradient(60% 55% at 50% 0%, rgba(242,107,29,.10), transparent 70%),
+    #fff;
+}
+
+/* Hero arrow disc turns to face the ask box on hover */
+.arrow-disc svg { transition: transform 0.35s cubic-bezier(.3,1.4,.5,1); }
+.arrow-disc:hover svg { transform: rotate(45deg); }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Career ticker */
+.ticker-track {
+  animation: ticker 48s linear infinite;
+}
+@keyframes ticker {
+  to { transform: translateX(-50%); }
+}
+
+/* Draggable stickers */
+.sticker-drag {
+  cursor: grab;
+  transition: box-shadow 0.12s ease;
+  user-select: none;
+}
+.sticker-drag:active {
+  cursor: grabbing;
+  box-shadow: 10px 12px 0 0 var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; flex-wrap: wrap; width: auto; }
+}
+
+/* Legacy gradient-filled headings become solid ink: flat colour is the house style */
+.bg-clip-text.text-transparent {
+  background-image: none !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
+/* The display face is for big headings only; small legacy titles get the body face */
+h3.font-headline, h4.font-headline, .text-sm.font-headline, .text-base.font-headline, .text-lg.font-headline {
+  font-family: var(--font-hind), var(--font-tamil), var(--font-telugu), var(--font-bengali), system-ui, sans-serif;
+  font-weight: 700;
+}
+
+/* Legacy pages blur translucent panels; on paper that only costs performance */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Flat sticker look: no frosted glass */
+[class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
