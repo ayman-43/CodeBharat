@@ -1,0 +1,8 @@
+.venv
+.env
+.keys
+uploads
+skillbridge.db
+__pycache__
+tests
+.pytest_cache

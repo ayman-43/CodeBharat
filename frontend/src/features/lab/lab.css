@@ -1,0 +1,8 @@
+/* Experiment Lab styles, scoped to .cb-lab so they don't leak into the rest of CodeBharat. */
+.cb-lab .react-flow__node { cursor: grab; }
+.cb-lab .react-flow__node.selected { box-shadow: 0 0 0 2px #3b82f6; }
+.cb-lab .react-flow__edge.selected .react-flow__edge-path { stroke: #3b82f6; stroke-width: 3; }
+.cb-lab .react-flow__controls,
+.cb-lab .react-flow__minimap { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); border-radius: 8px; overflow: hidden; }
+@keyframes cbLabFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.cb-lab .custom-node { animation: cbLabFadeIn 0.3s ease-out; }

@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://skillbridge-ai-backend-kappa.vercel.app/api/:path*" },
+    { "source": "/.well-known/:path*", "destination": "https://skillbridge-ai-backend-kappa.vercel.app/.well-known/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

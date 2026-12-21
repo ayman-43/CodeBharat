@@ -1,150 +1,59 @@
-# CodeBharat · Kya banna hai?
+# SkillBridge AI — The Unproven Talent
 
-**AI career guide for Indian students.** Ask in English, Hindi or Hinglish and get answers in your language. Drag skill stickers to discover careers, compare IITs/NITs with real Reddit reviews, learn free on NPTEL & eBooks, find nearby libraries, and practise voice mock interviews. Next.js + Gemini + Firebase.
+**Official Problem Statement:** Sl No. 3 — *The Unproven Talent: Where Ability Waits to Be Seen*
 
-![Next.js](https://img.shields.io/badge/Next.js-black?style=flat-square&logo=next.js)
-![Gemini](https://img.shields.io/badge/Gemini-AI-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
-![Firebase](https://img.shields.io/badge/Firebase-orange?style=flat-square&logo=firebase&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-blue?style=flat-square&logo=typescript&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)
+> Don't just ask students what they know. Make them demonstrate it, verify the evidence, and connect them with opportunities.
 
----
+## Quickstart (Windows / PowerShell)
 
-## What makes it different
+### 1. Start the Backend (FastAPI + LangGraph + Ed25519 + SQLite)
+```powershell
+cd backend
+# Optional: copy .env.example to .env and add GEMINI_API_KEY / GROQ_API_KEY / OPENAI_API_KEY / SANDBOX_URL / DATABASE_URL
+uvicorn app.main:app --reload --port 8000
+```
+API docs: `http://127.0.0.1:8000/docs` · Health: `http://127.0.0.1:8000/api/health` · DID doc: `http://127.0.0.1:8000/.well-known/did.json`
 
-### 1. Ask in your own language
-Type your goal in English, Hindi or Hinglish and the AI replies in the same language and script. A scrolling strip of careers in five Indian languages runs across the home page. Tap one and the answer comes back in that language.
-
-### 2. Skill stickers, not forms
-Drag stickers like **SQL**, **Figma** or **Kali Linux** around the page. Tap one to see the career it leads to (Data Analyst, UX Designer, Cyber Security Expert) and get your first week's plan. You start from a skill you've heard of and find the career, not the other way round.
-
-### 3. Designed to feel desi
-A sticker-book look in haldi, rani pink and peacock on graph paper, with fonts for Devanagari, Tamil, Telugu and Bengali. It feels like a student's notebook, not a corporate dashboard.
-
-### 4. Indian data, not American
-- Compare **IITs, NITs, IIITs and BITS** with real student reviews from Reddit
-- Free **NPTEL** courses alongside YouTube and Coursera
-- Millions of free **eBooks** from Internet Archive, for students who can't buy textbooks
-
-### 5. Libraries near you
-Finds libraries on a map and sorts them by distance. Many students don't have a quiet place to study at home.
-
-### 6. Practise out loud
-A **voice mock interviewer** and **English practice** help students from Hindi- or regional-medium schools get through their first interview with confidence.
-
-### 7. Keeps working when the AI is busy
-If Gemini hits its quota or is overloaded, CodeBharat falls back straight to a fast lite model, so answers keep coming, even on slow connections.
-
----
-
-## All tools
-
-| Find your path | Get job-ready | Learn | Stay in the loop |
-|---|---|---|---|
-| Career navigator | Resume builder (ATS score) | Study helper | AI calendar |
-| Careers for you | Interview prep | Skill picks with videos | Career updates |
-| Skill gap | Voice mock interview | Free courses | Tech and jobs news |
-| Week-by-week roadmap | English practice | eBooks | College compare |
-| Career graph | Find a mentor | Libraries near you | Student community |
-
-There is also a React Native mobile app in [`apps/mobile`](apps/mobile).
-
----
-
-## Tech stack
-
-- **Frontend:** Next.js 15 (App Router), React, TypeScript, Tailwind CSS, shadcn/ui
-- **AI:** Google Gemini through Genkit, with automatic fallback to a lite model
-- **Backend:** Firebase Auth, Firestore, Cloud Functions, Firebase App Hosting
-- **APIs:** Google Maps, Google Calendar, Google Custom Search, YouTube, NewsAPI, Reddit, Internet Archive
-- **Mobile:** Expo / React Native with NativeWind
-
----
-
-## Getting started
-
-### Prerequisites
-- Node.js 22+
-- A Firebase project (Auth + Firestore enabled)
-- A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
-
-### 1. Clone and install
-```bash
-git clone https://github.com/ayman-43/CodeBharat.git
-cd CodeBharat
+### 2. Start the Frontend (React + Vite + TypeScript + Tailwind + Recharts + Monaco)
+```powershell
+cd frontend
 npm install
-```
-
-### 2. Add environment variables
-Create `.env.local` in the project root:
-
-```bash
-# Firebase
-NEXT_PUBLIC_FIREBASE_API_KEY=
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
-NEXT_PUBLIC_FIREBASE_APP_ID=
-
-# Gemini (required)
-AI_PROVIDER=googleai
-GEMINI_API_KEY=
-GOOGLE_GENAI_API_KEY=
-# GEMINI_MODEL_NAME=gemini-flash-latest   # optional override
-
-# Optional: turn on the tools that need them
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=          # Libraries near you
-NEXT_PUBLIC_GOOGLE_CLIENT_ID=             # Calendar sync
-GOOGLE_CLIENT_SECRET=
-NEXT_PUBLIC_GOOGLE_SEARCH_API_KEY=        # Find a mentor
-NEXT_PUBLIC_GOOGLE_SEARCH_ENGINE_ID=
-YOUTUBE_API_KEY=                          # Course videos
-NEWS_API_KEY=                             # News
-```
-
-The app runs with just Firebase and Gemini. The optional keys switch on the tools listed next to them.
-
-### 3. Deploy Firestore rules
-```bash
-firebase deploy --only firestore:rules
-```
-
-### 4. Run
-```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000).
+Open: `http://localhost:5173`
 
-### Production build
-```bash
-npm run build
-npm start
+### 3. Run End-to-End Backend Test Suite
+```powershell
+cd backend
+python -m pytest -v tests/test_e2e_mvp.py
 ```
 
----
+## Fictional Demo Accounts
+All accounts use password: **`DemoPass123!`**
 
-## Project structure
+| Portal | Email | Description |
+|---|---|---|
+| Student | `ananya@demo.skillbridge.ai` | Data Science learner with analyzed ML repo, roadmap, Skill Passport & VC QR |
+| Student (peer) | `rohan@demo.skillbridge.ai` | Full-Stack FastAPI + React builder |
+| Student (peer) | `kavya@demo.skillbridge.ai` | ML & Analytics explorer |
+| Recruiter | `recruiter@demo.skillbridge.ai` | DataPulse Labs (blind screening, ATS parser, interviews, challenges) |
+| Institution / Admin | `admin@demo.skillbridge.ai` | VidyaTech Institute (cohort analytics, appeals, audit logs, system status) |
 
-```
-src/
-  app/            Pages and API routes (one folder per tool)
-  ai/             Genkit setup and AI flows (Gemini + fallback)
-  components/
-    cb/           Home page, top bar, stickers, language ticker
-    ...           Components for each tool
-  lib/tools.ts    The list of tools shown in the menu and home page
-apps/mobile/      React Native (Expo) app
-functions/        Firebase Cloud Functions
-docs/             Feature and setup notes
-```
+## End-to-End 19-Step Hackathon Demonstration Flow
+1. Register or sign in on `/auth` (or click a quick fictional demo account).
+2. Complete 15-domain onboarding (`/student/onboarding`), selecting **Data Science** + target roles.
+3. Open **AI Project Analysis** (`/student/projects`) and run the **10-agent LangGraph pipeline** on `demo://skillbridge-demo/customer-churn-ml-pipeline`, any public GitHub URL, a `.zip` repo upload, a `.ipynb` Kaggle notebook, or public LinkedIn text.
+4. Inspect the real AST-backed scores, tech stack, evidence snippets, explicit unverified boundaries, and 10-agent execution trace.
+5. Click **Start Project Viva** (`/student/viva`) to answer repo-specific questions by text or voice — technical accuracy is scored independently of accent/phrasing.
+6. Take a **Multilingual Adaptive Assessment** (`/student/assessments`) in English, Hindi (`हिन्दी`), or Kannada (`ಕನ್ನಡ`) with autosave and difficulty adaptation.
+7. Explore your updated **Interactive Skill Graph** (`/student/skill-graph`).
+8. Generate a **4-week Career Roadmap** (`/student/roadmap`) tailored to Data Scientist.
+9. Run a **What-If Simulation** on the **Career Digital Twin** (`/student/digital-twin`) — clearly labeled as simulated vs. verified.
+10. Query the **ACL-isolated RAG Career Assistant** (`/student/rag`) — watch provenance tags (`verified_evidence` vs `student_claim` vs `external_market`) and prompt-injection defense.
+11. Check **Jobs & ATS** (`/student/opportunities`), upload a PDF/DOCX resume, and apply with your verified profile.
+12. Open **Skill Passport** (`/student/passport`), issue an Ed25519-signed W3C VC, view the QR code, and click **Open Public Verifier & Tamper Test** (`/verify/:id`) to prove tamper detection live!
+13. Sign in as **Recruiter** (`recruiter@demo.skillbridge.ai`), open **Blind Talent Discovery** (`/recruiter/candidates`) with college & CGPA hidden, compare candidates, invite to a **Live Coding Interview** (`/interview/:id`), run Python code in the isolated sandbox, and publish an evaluation report.
+14. Sign in as **Admin** (`admin@demo.skillbridge.ai`) to inspect department readiness, skill gaps, fairness appeals, audit logs, and live integration diagnostics.
 
----
-
-## Acknowledgments
-
-CodeBharat builds on the open-source [CareerLens](https://github.com/balaraj74/CareerLens) project by Balaraj R.
-
-## License
-
-[MIT](LICENSE)
+## Honest Integration Notes
+See [ARCHITECTURE.md](file:///e:/IIIt_final/ARCHITECTURE.md) for full module dependency map, Supabase `pgvector` + RLS deployment SQL ([supabase/schema.sql](file:///e:/IIIt_final/supabase/schema.sql)), external API limits, and deterministic fallbacks when cloud keys (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `SANDBOX_URL`, `DATABASE_URL`) are not set.
