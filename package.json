@@ -1,5 +1,6 @@
 {
-  "name": "nextn",
+  "name": "codebharat",
+  "description": "AI career guide for Indian students. Ask in English, Hindi or Hinglish and get answers in your language. Drag skill stickers to discover careers, compare IITs/NITs with real Reddit reviews, learn free on NPTEL & eBooks, find nearby libraries, and practise voice mock interviews. Next.js + Gemini + Firebase.",
   "version": "0.1.0",
   "private": true,
   "scripts": {

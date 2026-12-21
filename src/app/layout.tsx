@@ -22,6 +22,7 @@ export default function RootLayout({
     <html lang="en" className={fontVars}>
       <head>
         <title>CodeBharat</title>
+        <meta name="description" content="AI career guide for Indian students. Ask in English, Hindi or Hinglish and get answers in your language. Drag skill stickers to discover careers, compare IITs/NITs with real Reddit reviews, learn free on NPTEL & eBooks, find nearby libraries, and practise voice mock interviews." />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#FFC21A" />
       </head>

@@ -1,8 +1,6 @@
 # CodeBharat · Kya banna hai?
 
-**An AI career guide for Indian students, in the language they actually think in.**
-
-Most career apps are built for English-speaking students in big cities. CodeBharat answers in Hindi, Hinglish or English, uses Indian colleges and free courses, and even finds you a quiet place to study.
+**AI career guide for Indian students.** Ask in English, Hindi or Hinglish and get answers in your language. Drag skill stickers to discover careers, compare IITs/NITs with real Reddit reviews, learn free on NPTEL & eBooks, find nearby libraries, and practise voice mock interviews. Next.js + Gemini + Firebase.
 
 ![Next.js](https://img.shields.io/badge/Next.js-black?style=flat-square&logo=next.js)
 ![Gemini](https://img.shields.io/badge/Gemini-AI-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
